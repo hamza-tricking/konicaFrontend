@@ -1,0 +1,678 @@
+/* Custom styles for FullCalendar with Arabic RTL support */
+.calendar-container {
+  direction: rtl;
+  touch-action: manipulation;
+}
+
+.calendar-container .fc {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  touch-action: manipulation;
+}
+
+.calendar-container .fc-toolbar-title {
+  color: #1e3a8a;
+  font-weight: bold;
+  font-size: 1.2rem;
+}
+
+.calendar-container .fc-button-primary {
+  background-color: #1e3a8a;
+  border-color: #1e3a8a;
+  font-size: 0.875rem;
+  padding: 0.25rem 0.5rem;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.calendar-container .fc-button-primary:hover {
+  background-color: #991b1b;
+  border-color: #991b1b;
+}
+
+.calendar-container .fc-button-primary:not(:disabled):active,
+.calendar-container .fc-button-primary:not(:disabled).fc-button-active {
+  background-color: #991b1b;
+  border-color: #991b1b;
+}
+
+.calendar-container .fc-daygrid-day.fc-day-today {
+  background-color: #dbeafe !important;
+}
+
+.calendar-container .fc-event {
+  border-radius: 4px;
+  padding: 1px 2px;
+  font-size: 0.75em;
+  margin: 1px 0;
+  touch-action: manipulation;
+}
+
+.calendar-container .fc-event-title {
+  font-weight: 500;
+}
+
+/* Touch-friendly calendar cells */
+.calendar-container .fc-daygrid-day-frame {
+  touch-action: manipulation;
+  cursor: pointer;
+  min-height: 44px; /* Minimum touch target size */
+  position: relative;
+}
+
+.calendar-container .fc-timegrid-slot {
+  touch-action: manipulation;
+  cursor: pointer;
+  min-height: 44px; /* Minimum touch target size */
+  position: relative;
+}
+
+.calendar-container .fc-daygrid-day {
+  touch-action: manipulation;
+  cursor: pointer;
+  position: relative;
+}
+
+.calendar-container .fc-timegrid-col {
+  touch-action: manipulation;
+  cursor: pointer;
+  position: relative;
+}
+
+/* Fix for mobile click events */
+.calendar-container .fc-daygrid-day:hover,
+.calendar-container .fc-timegrid-slot:hover {
+  background-color: rgba(59, 130, 246, 0.1) !important;
+}
+
+.calendar-container .fc-daygrid-day.fc-day-today:hover {
+  background-color: rgba(59, 130, 246, 0.3) !important;
+}
+
+/* Mobile touch feedback */
+.calendar-container .fc-daygrid-day:active,
+.calendar-container .fc-timegrid-slot:active {
+  background-color: rgba(59, 130, 246, 0.2) !important;
+  transform: scale(0.98);
+}
+
+/* Ensure clickable areas are properly sized */
+.calendar-container .fc-daygrid-day-frame {
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Remove any pointer-events issues */
+.calendar-container .fc-daygrid-day,
+.calendar-container .fc-timegrid-slot,
+.calendar-container .fc-daygrid-day-frame {
+  pointer-events: auto !important;
+}
+
+.calendar-container .fc-timegrid-slot,
+.calendar-container .fc-daygrid-day-frame {
+  pointer-events: auto !important;
+}
+
+/* Enhanced mobile touch fixes */
+@media (max-width: 768px) {
+  .calendar-container .fc-daygrid-day-frame,
+  .calendar-container .fc-timegrid-slot {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    padding: 4px;
+    touch-action: manipulation;
+    cursor: pointer;
+    pointer-events: auto !important;
+    position: relative;
+    z-index: 10;
+  }
+  
+  .calendar-container .fc-daygrid-day {
+    touch-action: manipulation;
+    cursor: pointer;
+    pointer-events: auto !important;
+    position: relative;
+    z-index: 5;
+  }
+  
+  .calendar-container .fc-timegrid-slot-label-frame {
+    width: 40px;
+    font-size: 0.7rem;
+  }
+  
+  /* Enhanced touch targets */
+  .calendar-container .fc-daygrid-day-number {
+    display: block;
+    min-height: 30px;
+    min-width: 30px;
+    text-align: center;
+    line-height: 30px;
+    touch-action: manipulation;
+  }
+  
+  /* Force clickable areas */
+  .calendar-container .fc-daygrid-day-frame::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: -1;
+    background: transparent;
+  }
+  
+  /* Remove any conflicts */
+  .calendar-container .fc-daygrid-day-frame *,
+  .calendar-container .fc-timegrid-slot * {
+    pointer-events: none;
+  }
+  
+  .calendar-container .fc-daygrid-day-number,
+  .calendar-container .fc-daygrid-day-events {
+    pointer-events: auto !important;
+  }
+  
+  /* Visual feedback for touch */
+  .calendar-container .fc-daygrid-day-frame:active {
+    background-color: rgba(59, 130, 246, 0.2) !important;
+    transform: scale(0.98);
+    transition: all 0.1s ease;
+  }
+  
+  /* Ensure calendar container doesn't interfere */
+  .calendar-container .fc-daygrid {
+    touch-action: manipulation;
+  }
+  
+  .calendar-container .fc-daygrid-body {
+    touch-action: manipulation;
+  }
+}
+
+/* Mobile calendar styling - same calendar, different appearance */
+@media (max-width: 768px) {
+  /* Make events look like mini dots on mobile but keep same functionality */
+  .calendar-container .fc-event {
+    font-size: 0 !important;
+    padding: 2px !important;
+    margin: 0 !important;
+    height: 12px !important;
+    min-height: 12px !important;
+    width: 12px !important;
+    max-width: 12px !important;
+    border-radius: 50% !important;
+    position: absolute !important;
+    z-index: 10 !important;
+    cursor: pointer !important;
+  }
+  
+  /* Position multiple dots side by side */
+  .calendar-container .fc-daygrid-event:nth-child(1) {
+    top: 25% !important;
+    left: 35% !important;
+    transform: translate(-50%, -50%) !important;
+  }
+  
+  .calendar-container .fc-daygrid-event:nth-child(2) {
+    top: 25% !important;
+    left: 65% !important;
+    transform: translate(-50%, -50%) !important;
+  }
+  
+  .calendar-container .fc-daygrid-event:nth-child(3) {
+    top: 75% !important;
+    left: 35% !important;
+    transform: translate(-50%, -50%) !important;
+  }
+  
+  .calendar-container .fc-daygrid-event:nth-child(4) {
+    top: 75% !important;
+    left: 65% !important;
+    transform: translate(-50%, -50%) !important;
+  }
+  
+  /* Hide text content on mobile, show only colored dots */
+  .calendar-container .fc-event-title {
+    display: none !important;
+  }
+  
+  .calendar-container .fc-event-main {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+  }
+  
+  .calendar-container .fc-event-main-content {
+    width: 100% !important;
+    height: 100% !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+  }
+  
+  /* Color the dots based on period */
+  .calendar-container .fc-event[style*="rgb(245, 158, 11)"],
+  .calendar-container .fc-event[style*="#f59e0b"] {
+    background-color: #f59e0b !important;
+    border-color: #f59e0b !important;
+  }
+  
+  .calendar-container .fc-event[style*="rgb(124, 58, 237)"],
+  .calendar-container .fc-event[style*="#7c3aed"] {
+    background-color: #7c3aed !important;
+    border-color: #7c3aed !important;
+  }
+  
+  /* Ensure day cells are clickable */
+  .calendar-container .fc-daygrid-day {
+    pointer-events: auto !important;
+    cursor: pointer !important;
+    position: relative !important;
+  }
+  
+  .calendar-container .fc-daygrid-day-frame {
+    min-height: 60px !important;
+    position: relative !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
+  }
+  
+  /* Make sure events don't block day cell clicks */
+  .calendar-container .fc-daygrid-day-events {
+    pointer-events: none !important;
+    position: relative !important;
+    height: 100% !important;
+  }
+  
+  /* Allow clicks on events themselves */
+  .calendar-container .fc-daygrid-event {
+    pointer-events: auto !important;
+  }
+  
+  /* Touch-friendly sizing */
+  .calendar-container .fc-daygrid-day-frame {
+    min-height: 50px !important;
+  }
+}
+
+/* Toolbar styling improvements */
+.calendar-container .fc-toolbar {
+  background: linear-gradient(135deg, #1e3a8a 0%, #991b1b 100%);
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.calendar-container .fc-header-toolbar {
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.calendar-container .fc-toolbar-chunk {
+  text-align: center;
+  min-width: fit-content;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.calendar-container .fc-toolbar-title {
+  color: white !important;
+  font-weight: bold;
+  font-size: 1.25rem;
+  margin: 0;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  padding: 0.5rem 1rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  backdrop-filter: blur(10px);
+}
+
+.calendar-container .fc-button-primary {
+  background: linear-gradient(135deg, #ffffff 0%, #f3f4f6 100%) !important;
+  border: 2px solid rgba(255, 255, 255, 0.3) !important;
+  color: #1e3a8a !important;
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+  backdrop-filter: blur(10px);
+  margin: 0 0.25rem;
+}
+
+.calendar-container .fc-button-primary:hover {
+  background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%) !important;
+  border-color: #991b1b !important;
+  color: white !important;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.calendar-container .fc-button-primary:not(:disabled):active,
+.calendar-container .fc-button-primary:not(:disabled).fc-button-active {
+  background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%) !important;
+  border-color: #991b1b !important;
+  color: white !important;
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.calendar-container .fc-button-primary:disabled {
+  background: rgba(255, 255, 255, 0.3) !important;
+  color: rgba(255, 255, 255, 0.5) !important;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.calendar-container .fc-button-primary .bi {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.calendar-container .btn-group {
+  display: flex;
+  gap: 0.5rem;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.calendar-container .btn-group .fc-button-primary {
+  margin: 0;
+  border-radius: 0;
+}
+
+.calendar-container .btn-group .fc-button-primary:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.calendar-container .btn-group .fc-button-primary:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.calendar-container .fc-today-button {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+  border-color: #10b981 !important;
+  color: white !important;
+  font-weight: 700;
+  min-width: 80px;
+}
+
+.calendar-container .fc-today-button:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+}
+
+/* Time slot styling */
+.calendar-container .fc-timegrid-slot {
+  border-top: 1px solid #e5e7eb;
+}
+
+.calendar-container .fc-timegrid-slot-label {
+  font-size: 0.75rem;
+  color: #6b7280;
+  padding: 2px 4px;
+}
+
+.calendar-container .fc-timegrid-slot-label-frame {
+  width: 60px;
+}
+
+/* Event colors */
+.calendar-container .fc-event-bg {
+  opacity: 0.3;
+}
+
+/* Modal overlay z-index fix */
+.fc-popover {
+  z-index: 40;
+}
+
+/* Mobile modal fixes - more aggressive */
+@media (max-width: 768px) {
+  .calendar-container .fc-toolbar {
+    padding: 0.75rem;
+    gap: 0.75rem;
+  }
+  
+  .calendar-container .fc-header-toolbar {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  
+  .calendar-container .fc-toolbar-chunk {
+    width: 100%;
+    justify-content: center;
+    margin-bottom: 0.5rem;
+  }
+  
+  .calendar-container .fc-toolbar-title {
+    font-size: 1rem;
+    padding: 0.4rem 0.8rem;
+  }
+  
+  .calendar-container .fc-button-primary {
+    font-size: 0.75rem;
+    padding: 0.4rem 0.8rem;
+    min-width: auto;
+  }
+  
+  .calendar-container .fc-today-button {
+    min-width: 70px;
+    font-size: 0.75rem;
+    padding: 0.4rem 0.8rem;
+  }
+  
+  .calendar-container .btn-group {
+    gap: 0.25rem;
+  }
+  
+  .calendar-container .fc-daygrid-day-number {
+    font-size: 0.875rem;
+  }
+  
+  .calendar-container .fc-col-header-cell {
+    font-size: 0.75rem;
+    padding: 0.25rem;
+  }
+  
+  .calendar-container .fc-timegrid-slot-label-frame {
+    width: 40px;
+    font-size: 0.7rem;
+  }
+  
+  .calendar-container .fc-timegrid-slot {
+    font-size: 0.7rem;
+  }
+  
+  .calendar-container .fc-event {
+    font-size: 0.65rem;
+    padding: 0.5px 1px;
+  }
+  
+  /* Aggressive mobile modal fixes */
+  .fixed {
+    position: fixed !important;
+  }
+  
+  .inset-0 {
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+  }
+  
+  .z-9999 {
+    z-index: 9999 !important;
+  }
+  
+  .z-10000 {
+    z-index: 10000 !important;
+  }
+  
+  .bg-black {
+    background-color: #000000 !important;
+  }
+  
+  .bg-opacity-50 {
+    opacity: 0.5 !important;
+  }
+  
+  .bg-white {
+    background-color: #ffffff !important;
+  }
+  
+  .top-half {
+    top: 50% !important;
+  }
+  
+  .left-half {
+    left: 50% !important;
+  }
+  
+  .transform-center {
+    transform: translate(-50%, -50%) !important;
+  }
+  
+  .w-90vw {
+    width: 90vw !important;
+  }
+  
+  .max-h-80vh {
+    max-height: 80vh !important;
+  }
+  
+  .overflow-y-auto {
+    overflow-y: auto !important;
+  }
+  
+  .rounded-lg {
+    border-radius: 0.5rem !important;
+  }
+  
+  .p-4 {
+    padding: 1rem !important;
+  }
+  
+  .absolute {
+    position: absolute !important;
+  }
+  
+  .top-2 {
+    top: 0.5rem !important;
+  }
+  
+  .left-2 {
+    left: 0.5rem !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .calendar-container .fc-toolbar {
+    padding: 0.5rem;
+  }
+  
+  .calendar-container .fc-header-toolbar {
+    gap: 0.5rem;
+  }
+  
+  .calendar-container .fc-toolbar-title {
+    font-size: 0.875rem;
+    padding: 0.3rem 0.6rem;
+  }
+  
+  .calendar-container .fc-button-primary {
+    font-size: 0.625rem;
+    padding: 0.3rem 0.6rem;
+  }
+  
+  .calendar-container .fc-today-button {
+    min-width: 60px;
+    font-size: 0.625rem;
+    padding: 0.3rem 0.6rem;
+  }
+  
+  .calendar-container .btn-group {
+    gap: 0.2rem;
+  }
+  
+  .calendar-container .fc-daygrid-day-number {
+    font-size: 0.75rem;
+  }
+  
+  .calendar-container .fc-col-header-cell {
+    font-size: 0.625rem;
+    padding: 0.2rem;
+  }
+  
+  .calendar-container .fc-timegrid-slot-label-frame {
+    width: 35px;
+  }
+  
+  .calendar-container .fc-timegrid-slot {
+    font-size: 0.6rem;
+  }
+  
+  .calendar-container .fc-event {
+    font-size: 0.6rem;
+  }
+}
+
+/* Small calendar adjustments */
+.calendar-container .fc-scrollgrid {
+  border: 1px solid #e5e7eb;
+}
+
+.calendar-container .fc-daygrid-day-frame {
+  min-height: 80px;
+  touch-action: manipulation;
+}
+
+@media (max-width: 768px) {
+  .calendar-container .fc-daygrid-day-frame {
+    min-height: 60px;
+  }
+  
+  /* Mobile-specific touch improvements */
+  .calendar-container .fc-daygrid-day-frame,
+  .calendar-container .fc-timegrid-slot {
+    min-height: 44px !important;
+    padding: 4px;
+  }
+  
+  .calendar-container .fc-timegrid-slot-label-frame {
+    width: 40px;
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .calendar-container .fc-daygrid-day-frame {
+    min-height: 40px;
+  }
+  
+  /* Extra small mobile touch improvements */
+  .calendar-container .fc-daygrid-day-frame,
+  .calendar-container .fc-timegrid-slot {
+    min-height: 44px !important;
+    padding: 2px;
+  }
+  
+  .calendar-container .fc-timegrid-slot-label-frame {
+    width: 35px;
+    font-size: 0.6rem;
+  }
+}

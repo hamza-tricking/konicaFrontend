@@ -1,0 +1,181 @@
+/* Custom DatePicker styles to match your design */
+.react-datepicker {
+  font-family: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+  background: rgb(31, 41, 55);
+  color: white;
+}
+
+.react-datepicker__header {
+  background: rgb(55, 65, 81);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
+  padding: 8px 0;
+}
+
+.react-datepicker__current-month {
+  color: white;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.react-datepicker__navigation {
+  color: rgba(255, 255, 255, 0.6);
+  top: 12px;
+}
+
+.react-datepicker__navigation:hover {
+  color: white;
+}
+
+.react-datepicker__day {
+  color: white;
+  border-radius: 8px;
+  transition: all 0.2s;
+  cursor: pointer !important;
+  position: relative;
+}
+
+.react-datepicker__day:hover {
+  background: rgba(59, 130, 246, 0.3);
+  color: white;
+}
+
+.react-datepicker__day:active {
+  transform: scale(0.95);
+}
+
+/* Ensure disabled dates are properly styled */
+.react-datepicker__day--disabled {
+  color: rgba(255, 255, 255, 0.2) !important;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+}
+
+/* Outside month dates */
+.react-datepicker__day--outside-month {
+  color: rgba(255, 255, 255, 0.3) !important;
+  cursor: pointer !important;
+}
+
+.react-datepicker__day--outside-month:hover {
+  color: rgba(255, 255, 255, 0.6) !important;
+  background: rgba(59, 130, 246, 0.1) !important;
+}
+
+.react-datepicker__day--selected {
+  background: #3b82f6;
+  color: white;
+  font-weight: 500;
+}
+
+.react-datepicker__day--selected:hover {
+  background: #2563eb;
+}
+
+.react-datepicker__day-name {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.react-datepicker__today {
+  background: rgba(251, 191, 36, 0.2);
+  color: #fbbf24;
+  font-weight: 500;
+}
+
+.react-datepicker__today:hover {
+  background: rgba(251, 191, 36, 0.3);
+}
+
+/* Input field styling */
+.react-datepicker-wrapper {
+  width: 100%;
+}
+
+.react-datepicker__input-container input {
+  width: 100% !important;
+  padding: 12px 16px !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 12px !important;
+  font-size: 14px !important;
+  transition: all 0.2s !important;
+  background: rgb(31, 41, 55) !important;
+  color: white !important;
+}
+
+.react-datepicker__input-container input:focus {
+  outline: none !important;
+  border-color: #3b82f6 !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
+}
+
+.react-datepicker__input-container input::placeholder {
+  color: rgba(255, 255, 255, 0.4) !important;
+}
+
+/* Calendar icon styling */
+.react-datepicker__input-container input::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  cursor: pointer;
+  opacity: 0.6;
+}
+
+.react-datepicker__input-container input::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+/* Custom calendar class for better interaction */
+.custom-datepicker .react-datepicker__day {
+  cursor: pointer !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+}
+
+.custom-datepicker .react-datepicker__day:hover {
+  background: rgba(59, 130, 246, 0.3) !important;
+  transform: scale(1.05);
+}
+
+.custom-datepicker .react-datepicker__day:active {
+  transform: scale(0.95) !important;
+}
+
+/* Fix for z-index issues */
+.react-datepicker-popper {
+  z-index: 9999 !important;
+}
+
+/* Ensure calendar is above all content */
+.react-datepicker {
+  z-index: 9999 !important;
+  position: relative !important;
+}
+
+/* Better focus styles */
+.react-datepicker__day:focus {
+  outline: 2px solid #3b82f6 !important;
+  outline-offset: 2px !important;
+}
+
+/* Month and year dropdown improvements */
+.react-datepicker__month-select,
+.react-datepicker__year-select {
+  background: rgb(55, 65, 81) !important;
+  color: white !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 6px !important;
+  padding: 4px 8px !important;
+  cursor: pointer !important;
+}
+
+.react-datepicker__month-select:hover,
+.react-datepicker__year-select:hover {
+  background: rgb(75, 85, 99) !important;
+}

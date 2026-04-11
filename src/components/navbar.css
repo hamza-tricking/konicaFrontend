@@ -1,0 +1,13 @@
+/* Base navbar styles - always applied */
+.navbar-base {
+  border-radius: 1rem;
+  transform: scaleY(0.9);
+  transform-origin: top;
+  transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform;
+}
+
+/* State-based modifier - controls the shape */
+.navbar-base[data-menu-open="true"] {
+  transform: scaleY(1);
+}

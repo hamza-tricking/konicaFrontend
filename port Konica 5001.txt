@@ -1,0 +1,1 @@
+PORT=5001 pm2 start /root/konicaBackend/konicaBackend/server.js --name "konica-backend"

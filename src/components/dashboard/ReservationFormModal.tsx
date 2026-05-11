@@ -83,18 +83,22 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
   const [extraServices, setExtraServices] = useState<any[]>([]);
   const [additionalItems, setAdditionalItems] = useState<any[]>([]);
 
+  // Availability check state
+  const [checkingAvailability, setCheckingAvailability] = useState(false);
+  const [availabilityResult, setAvailabilityResult] = useState<{
+    available: boolean;
+    message: string;
+    conflicts?: any[];
+  } | null>(null);
+
   // Load extra services
   useEffect(() => {
     const loadExtraServices = async () => {
       try {
-        console.log('=== LOADING EXTRA SERVICES ===');
         const response = await fetch('https://dmtart.pro/konica/api/extra-services');
         if (response.ok) {
           const data = await response.json();
-          console.log('Loaded extra services:', data);
           setExtraServices(data);
-        } else {
-          console.error('Failed to load extra services:', response.status);
         }
       } catch (error) {
         console.error('Error loading extra services:', error);
@@ -105,36 +109,92 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
 
   // Sync additionalItems with formData when it changes (for editing)
   useEffect(() => {
-    console.log('=== SYNCING ADDITIONAL ITEMS ===');
-    console.log('formData.additionalItems:', formData.additionalItems);
-    console.log('current additionalItems state:', additionalItems);
-    
-    if (formData.additionalItems) {
-      if (formData.additionalItems.length > 0) {
-        console.log('Setting additionalItems from formData:', formData.additionalItems);
-        setAdditionalItems(formData.additionalItems);
-      } else {
-        console.log('Clearing additionalItems - formData has empty array');
-        setAdditionalItems([]);
-      }
+    if (show && formData.additionalItems) {
+      const items = formData.additionalItems || [];
+      setAdditionalItems(items);
     }
-  }, [formData.additionalItems]);
+  }, [formData.additionalItems, show]);
 
   // Reset additionalItems when modal opens/closes
   useEffect(() => {
     if (!show) {
-      console.log('Modal closed, clearing additionalItems');
       setAdditionalItems([]);
+      setAvailabilityResult(null);
     }
   }, [show]);
 
+  // Check availability function
+  const checkAvailability = async () => {
+    if (formData.reservationType === 'single') {
+      if (!formData.date) {
+        setAvailabilityResult({
+          available: false,
+          message: 'يرجى اختيار التاريخ أولاً'
+        });
+        return;
+      }
+      if (!formData.period) {
+        setAvailabilityResult({
+          available: false,
+          message: 'يرجى اختيار الفترة (صباحاً أو مساءً) أولاً'
+        });
+        return;
+      }
+    }
+
+    if (formData.reservationType === 'multi_day' && (!formData.multiDayPeriods || formData.multiDayPeriods.length === 0)) {
+      setAvailabilityResult({
+        available: false,
+        message: 'يرجى إضافة فترات متعددة الأيام أولاً'
+      });
+      return;
+    }
+
+    setCheckingAvailability(true);
+    try {
+      let url = 'https://dmtart.pro/konica/api/reservations/check-availability?';
+      
+      if (formData.reservationType === 'single') {
+        url += `reservationType=single&date=${formData.date}&period=${formData.period}`;
+      } else {
+        url += `reservationType=multi_day&multiDayPeriods=${encodeURIComponent(JSON.stringify(formData.multiDayPeriods))}`;
+      }
+      
+      // If editing, exclude current reservation from availability check
+      if (editingReservation) {
+        url += `&excludeId=${editingReservation._id}`;
+      }
+      
+      const response = await fetch(url);
+      const data = await response.json();
+      
+      if (response.ok && data.success) {
+        setAvailabilityResult({
+          available: data.available,
+          message: data.message,
+          conflicts: data.conflicts
+        });
+      } else {
+        // Handle specific error messages from backend
+        const errorMessage = data.message || 'حدث خطأ أثناء التحقق';
+        setAvailabilityResult({
+          available: false,
+          message: errorMessage
+        });
+      }
+    } catch (error) {
+      setAvailabilityResult({
+        available: false,
+        message: 'فشل الاتصال بالخادم. يرجى التحقق من الاتصال بالإنترنت والمحاولة مرة أخرى.'
+      });
+    } finally {
+      setCheckingAvailability(false);
+    }
+  };
+
+  
   // Service toggle handler
   const handleServiceToggle = (service: any) => {
-    console.log('=== TOGGLING SERVICE ===');
-    console.log('Service:', service);
-    console.log('Current additionalItems:', additionalItems);
-    console.log('Current formData.additionalItems:', formData.additionalItems);
-    
     const existingIndex = additionalItems.findIndex(item => {
       // Use the same matching logic as the selection display
       return item.serviceId === service._id || 
@@ -143,8 +203,6 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
              item.name === service.name;
     });
     
-    console.log('Existing index:', existingIndex);
-    
     if (existingIndex !== -1) {
       // Remove the service if it exists
       const updatedItems = additionalItems.filter((_, index) => index !== existingIndex);
@@ -152,9 +210,6 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
       
       // Calculate new additional charges total
       const newAdditionalCharges = updatedItems.reduce((total, item) => total + (item.price * item.quantity), 0);
-      
-      console.log('Removing service. New items:', updatedItems);
-      console.log('New additional charges:', newAdditionalCharges);
       
       onFormDataChange({ 
         ...formData, 
@@ -168,7 +223,6 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
       );
       
       if (alreadyExists) {
-        console.log('Service already exists in additionalItems, not adding duplicate');
         return;
       }
       
@@ -183,9 +237,6 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
       
       // Calculate new additional charges total
       const newAdditionalCharges = newItems.reduce((total, item) => total + (item.price * item.quantity), 0);
-      
-      console.log('Adding service. New items:', newItems);
-      console.log('New additional charges:', newAdditionalCharges);
       
       onFormDataChange({ 
         ...formData, 
@@ -302,6 +353,18 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
           if (!response.ok) {
             throw new Error('Failed to save reservation');
           }
+          
+          // Check what the API returns after saving
+          const updatedReservation = await response.json();
+
+          // Update the form data with the response from backend
+          onFormDataChange({
+            ...formData,
+            location: updatedReservation.location || '',
+            groomName: updatedReservation.groomName || '',
+            brideName: updatedReservation.brideName || '',
+            hallName: updatedReservation.hallName || ''
+          });
         }
         
         // Show success message and open contract modal
@@ -334,11 +397,6 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
   };
 
   const handleContractGeneration = async (options: ContractOptions) => {
-    console.log('Starting contract generation...');
-    console.log('Form data in modal:', formData);
-    console.log('Additional items in form data:', formData.additionalItems);
-    console.log('Reservation type:', formData.reservationType);
-    console.log('Multi-day periods:', formData.multiDayPeriods);
     setContractLoading(true);
     try {
       // Prepare reservation data for contract
@@ -464,9 +522,14 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
           {/* Wedding Information */}
           <div className="bg-gray-900/30 backdrop-blur-lg rounded-xl sm:rounded-2xl p-3 sm:p-6 border border-white/20 shadow-black/10">
             <h4 className="text-base sm:text-lg font-semibold text-white mb-3 sm:mb-4 flex items-center gap-2">
-              <span className="w-2 h-2 bg-pink-500 rounded-full"></span>
+              <span className="w-2 h-2 bg-pink-500 rounded-full animate-pulse"></span>
               معلومات الزفاف
             </h4>
+            {editingReservation && (
+              <p className="text-xs text-white/60 mb-4">
+                أضف معلومات الزفاف (اختياري) - سيتم حفظها عند تحديث الحجز
+              </p>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs sm:text-sm font-semibold text-white/80 mb-1 sm:mb-2">
@@ -476,7 +539,7 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
                   type="text"
                   value={formData.location || ''}
                   onChange={(e) => handleChange('location', e.target.value)}
-                  className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-gray-800/50 border border-white/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all duration-200 text-white placeholder-white/40 text-sm sm:text-base"
+                  className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-gray-800/50 border border-pink-500/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-500/50 focus:border-pink-500/50 transition-all duration-200 text-white placeholder-white/40 text-sm sm:text-base"
                   placeholder="أدخل الموقع"
                 />
               </div>
@@ -488,7 +551,7 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
                   type="text"
                   value={formData.groomName || ''}
                   onChange={(e) => handleChange('groomName', e.target.value)}
-                  className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-gray-800/50 border border-white/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all duration-200 text-white placeholder-white/40 text-sm sm:text-base"
+                  className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-gray-800/50 border border-pink-500/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-500/50 focus:border-pink-500/50 transition-all duration-200 text-white placeholder-white/40 text-sm sm:text-base"
                   placeholder="أدخل اسم الزوج"
                 />
               </div>
@@ -500,7 +563,7 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
                   type="text"
                   value={formData.brideName || ''}
                   onChange={(e) => handleChange('brideName', e.target.value)}
-                  className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-gray-800/50 border border-white/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all duration-200 text-white placeholder-white/40 text-sm sm:text-base"
+                  className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-gray-800/50 border border-pink-500/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-500/50 focus:border-pink-500/50 transition-all duration-200 text-white placeholder-white/40 text-sm sm:text-base"
                   placeholder="أدخل اسم العروس"
                 />
               </div>
@@ -512,7 +575,7 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
                   type="text"
                   value={formData.hallName || ''}
                   onChange={(e) => handleChange('hallName', e.target.value)}
-                  className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-gray-800/50 border border-white/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all duration-200 text-white placeholder-white/40 text-sm sm:text-base"
+                  className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-gray-800/50 border border-pink-500/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-500/50 focus:border-pink-500/50 transition-all duration-200 text-white placeholder-white/40 text-sm sm:text-base"
                   placeholder="أدخل اسم قاعة الحفلات"
                 />
               </div>
@@ -621,6 +684,67 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
                 />
               </div>
             )}
+              
+          {/* Availability Check Section */}
+          <div className="mt-4 p-4 bg-gray-900/30 backdrop-blur-lg rounded-xl border border-white/20">
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-white font-semibold flex items-center gap-2">
+                <span className="w-2 h-2 bg-yellow-500 rounded-full"></span>
+                تحقق من توفر التاريخ
+              </h4>
+              <button
+                type="button"
+                onClick={checkAvailability}
+                disabled={checkingAvailability}
+                className="bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-400 px-4 py-2 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium border border-yellow-500/30"
+              >
+                {checkingAvailability ? (
+                  <span className="flex items-center gap-2">
+                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    جاري التحقق...
+                  </span>
+                ) : (
+                  'تحقق من التوفر'
+                )}
+              </button>
+            </div>
+            
+            {availabilityResult && (
+              <div className={`p-3 rounded-lg text-sm ${
+                availabilityResult.available 
+                  ? 'bg-green-500/20 border border-green-500/30 text-green-400' 
+                  : 'bg-red-500/20 border border-red-500/30 text-red-400'
+              }`}>
+                <div className="flex items-start gap-2">
+                  <span className="text-lg">
+                    {availabilityResult.available ? '✅' : '❌'}
+                  </span>
+                  <div>
+                    <p className="font-medium">
+                      {availabilityResult.available ? 'التاريخ متاح' : 'التاريخ غير متاح'}
+                    </p>
+                    <p className="text-xs mt-1 opacity-80">
+                      {availabilityResult.message}
+                    </p>
+                    {availabilityResult.conflicts && availabilityResult.conflicts.length > 0 && (
+                      <div className="mt-2 text-xs">
+                        <p className="font-medium mb-1">التعارضات:</p>
+                        <ul className="space-y-1">
+                          {availabilityResult.conflicts.map((conflict, index) => (
+                            <li key={index} className="opacity-80">
+                              • {conflict.message}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
               
               <div>
                 <label className="block text-xs sm:text-sm font-semibold text-white mb-1 sm:mb-2" style={{ color: 'white' }}>
@@ -797,8 +921,6 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
                              item._id?.endsWith(service._id) ||
                              item.name === service.name;
                     });
-                    console.log(`Service ${service.name} isSelected:`, isSelected);
-                    console.log('Checking against items:', additionalItems);
                     return (
                       <div
                         key={service._id}
@@ -945,6 +1067,7 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
             </div>
           </div>
           
+                    
           <div className="flex gap-3 pt-4 sm:pt-6">
             <button
               type="submit"

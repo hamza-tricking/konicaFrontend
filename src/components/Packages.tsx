@@ -88,19 +88,7 @@ const Packages: React.FC<PackagesProps> = ({ packages, onSelectPackage }) => {
               ))}
             </ul>
             
-            {/* CTA button */}
-            <button 
-              onClick={() => onSelectPackage(pkg.id)}
-              className="group/btn relative w-full py-3 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 text-white rounded-xl font-bold hover:from-blue-600 hover:via-purple-600 hover:to-pink-600 transition-all duration-500 shadow-lg hover:shadow-xl hover:scale-105 overflow-hidden"
-            >
-              <span className="relative z-10">اختر هذه الباقة</span>
-              
-              {/* Shimmer effect */}
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-0 group-hover/btn:opacity-100 transition-all duration-1000 -translate-x-full group-hover/btn:translate-x-full"></div>
-              
-              {/* Glow effect */}
-              <div className="absolute inset-0 bg-gradient-to-r from-blue-400/40 via-purple-400/40 to-pink-400/40 blur-lg opacity-0 group-hover/btn:opacity-100 transition-opacity duration-500"></div>
-            </button>
+          
             
             {/* Hover overlay */}
             <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 via-purple-500/10 to-pink-500/10 opacity-0 group-hover:opacity-100 transition-all duration-700 rounded-2xl"></div>

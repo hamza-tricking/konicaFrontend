@@ -95,16 +95,47 @@ interface User {
 }
 
 interface Reservation {
-  id: string;
-  packageName: string;
+  _id: string;
   customerName: string;
-  reservationDate: string;
-  status?: string;
-  paymentStatus?: string;
-  totalAmount?: number;
-  depositAmount?: number;
+  customerPhone: string;
+  customerEmail?: string;
+  location?: string;
   groomName?: string;
-  packageType?: string;
+  brideName?: string;
+  hallName?: string;
+  date: string;
+  period: string;
+  reservationType: 'single' | 'multi_day';
+  multiDayPeriods?: Array<{
+    startDate: string;
+    endDate: string;
+    startPeriod: 'morning' | 'evening';
+    endPeriod: 'morning' | 'evening';
+    description: string;
+  }>;
+  pack: any;
+  typePhotographie: any;
+  teamPreference: string;
+  assignedEmployers: any[];
+  notes?: string;
+  status?: string;
+  invoice?: {
+    packPrice?: number;
+    additionalCharges?: number;
+    discount?: number;
+    totalPrice?: number;
+    paidAmount?: number;
+    remainingAmount?: number;
+  };
+  additionalItems?: Array<{
+    name: string;
+    price: number;
+    quantity: number;
+    serviceId?: string;
+    _id?: string;
+  }>;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 interface Package {
@@ -415,8 +446,6 @@ export default function Dashboard() {
       if (reservationsRes.ok) {
         try {
           reservationsData = await reservationsRes.json();
-          console.log('Reservations data:', reservationsData);
-          console.log('First reservation:', reservationsData[0]);
           setReservations(reservationsData);
         } catch (error) {
           console.error('Error parsing reservations data:', error);
@@ -784,10 +813,12 @@ export default function Dashboard() {
 
       if (editingPack) {
         // Update existing pack
+        const token = localStorage.getItem('token');
         const response = await fetch(`https://dmtart.pro/konica/api/packs/${editingPack._id}`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
           },
           body: JSON.stringify(packData),
         });
@@ -818,10 +849,12 @@ export default function Dashboard() {
         }
       } else {
         // Create new pack
+        const token = localStorage.getItem('token');
         const response = await fetch('https://dmtart.pro/konica/api/packs', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
           },
           body: JSON.stringify(packData),
         });
@@ -1185,17 +1218,17 @@ export default function Dashboard() {
       body: JSON.stringify(data),
     });
 
-    if (response.ok) {
-      const updatedReservation = await response.json();
-      console.log('Updated reservation from API:', updatedReservation);
-      
-      // Update the reservations list with the new data
-      setReservations(prevReservations => 
-        prevReservations.map(r => (r as any)._id === (editingReservation as any)._id ? updatedReservation : r)
-      );
-    } else {
-      throw new Error('Failed to save reservation');
+    if (!response.ok) {
+      throw new Error('Failed to update reservation');
     }
+
+    const updatedReservation = await response.json();
+
+    // Update the editingReservation with the updated data
+    setEditingReservation(updatedReservation);
+    
+    // Update the reservations list
+    setReservations(prev => prev.map(r => r._id === updatedReservation._id ? updatedReservation : r));
   };
 
   // Reservation management functions
@@ -1260,7 +1293,6 @@ export default function Dashboard() {
 
         if (response.ok) {
           const updatedReservation = await response.json();
-          console.log('Updated reservation from API:', updatedReservation);
           
           // Update the reservations list with the new data
           setReservations(prevReservations => 
@@ -1399,35 +1431,23 @@ export default function Dashboard() {
   };
 
   const handleEditReservation = (reservation: any) => {
-  console.log('=== EDITING RESERVATION ===');
-  console.log('Reservation object:', reservation);
-  console.log('Assigned employers:', reservation.assignedEmployers);
-  console.log('Assigned employers type:', typeof reservation.assignedEmployers);
-  console.log('Assigned employers length:', reservation.assignedEmployers?.length);
-  
   setEditingReservation(reservation);
   
   // Populate form with existing reservation data
   const employerIds = reservation.assignedEmployers && reservation.assignedEmployers.length > 0 
-    ? reservation.assignedEmployers.map((employer: any, index: number) => {
-        console.log(`Processing employer ${index}:`, employer, typeof employer);
+    ? reservation.assignedEmployers.map((employer: any) => {
         // Handle both populated and non-populated employer data
         if (typeof employer === 'object' && employer._id) {
-          console.log(`Employer ${index} is object with _id:`, employer._id);
           return employer._id;
         } else if (typeof employer === 'string') {
-          console.log(`Employer ${index} is string:`, employer);
           return employer;
         } else {
-          console.log(`Employer ${index} is other type, converting to string:`, String(employer));
           return String(employer);
         }
       }).join(',')
     : '';
-    
-  console.log('Final employer IDs for form:', employerIds);
   
-  setReservationFormData({
+  const finalFormData = {
     customerName: reservation.customerName || '',
     customerPhone: reservation.customerPhone || '',
     customerEmail: reservation.customerEmail || '',
@@ -1449,10 +1469,11 @@ export default function Dashboard() {
     discount: reservation.invoice?.discount?.toString() || '',
     paidAmount: reservation.invoice?.paidAmount?.toString() || '',
     additionalItems: reservation.additionalItems || []
-  });
+  };
   
+  // Set form data and show modal
+  setReservationFormData(finalFormData);
   setShowReservationForm(true);
-  console.log('=== END EDITING RESERVATION ===');
 };
 
   // Handle date click from calendar - open reservation form with selected date
@@ -1873,6 +1894,7 @@ export default function Dashboard() {
                   onSetFormData={(data) => setPackFormData(data)}
                   onSubmit={handlePackSubmit}
                   loading={packFormLoading}
+                  token={localStorage.getItem('token') || ''}
                   onNotification={(notification) => {
                     setNotification({
                       show: true,

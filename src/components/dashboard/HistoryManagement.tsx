@@ -61,22 +61,97 @@ const HistoryManagement: React.FC<HistoryManagementProps> = ({ userRole, token }
       'invoice.discount': 'الخصم',
       'invoice.totalPrice': 'الإجمالي',
       'invoice.paidAmount': 'المبلغ المدفوع',
-      'invoice.remainingAmount': 'المبلغ المتبقي'
+      'invoice.remainingAmount': 'المبلغ المتبقي',
+      'multiDayPeriods.0': 'فترة متعددة الأيام',
+      'multiDayPeriods.1': 'فترة متعددة الأيام 2',
+      'multiDayPeriods.2': 'فترة متعددة الأيام 3',
+      startDate: 'تاريخ البدء',
+      endDate: 'تاريخ الانتهاء',
+      startPeriod: 'فترة البدء',
+      endPeriod: 'فترة الانتهاء',
+      description: 'الوصف',
+      pack: '💰 الباقات',
+      reservationType: '📅 نوع الحجز',
+      typePhotographie: '📸 نوع التصوير'
     };
     return labels[key] || key;
   };
 
   // Helper function to format value for display
   const formatValue = (value: any): string => {
-    if (Array.isArray(value)) {
-      return value.length > 0 ? `${value.length} عناصر` : 'لا يوجد';
+    // Handle null/undefined values
+    if (value === null || value === undefined) {
+      return '-';
     }
+    
+    if (Array.isArray(value)) {
+      if (value.length === 0) return 'لا يوجد';
+      
+      // Handle array of objects (like assignedEmployers)
+      if (typeof value[0] === 'object' && value[0] !== null) {
+        return value.map(item => {
+          if (item.username || item.fullName) {
+            return item.fullName || item.username;
+          }
+          if (item.name) {
+            return item.name;
+          }
+          return formatValue(item);
+        }).join(', ');
+      }
+      
+      return `${value.length} عناصر`;
+    }
+    
     if (typeof value === 'object' && value !== null) {
+      // Handle populated objects with name field
+      if (value.name) {
+        return value.name;
+      }
+      
+      // Handle populated objects with username/fullName
+      if (value.username || value.fullName) {
+        return value.fullName || value.username;
+      }
+      
       // Handle nested objects like invoice
       if (value.packPrice !== undefined) {
         return `الإجمالي: ${value.totalPrice || 0} د.م`;
       }
-      return JSON.stringify(value);
+      
+      // Handle date objects with period
+      if (value.startDate && value.endDate) {
+        const start = format(new Date(value.startDate), 'dd/MM/yyyy', { locale: ar });
+        const end = format(new Date(value.endDate), 'dd/MM/yyyy', { locale: ar });
+        const startPeriod = value.startPeriod === 'morning' ? 'صباحاً' : value.startPeriod === 'evening' ? 'مساءً' : value.startPeriod;
+        const endPeriod = value.endPeriod === 'morning' ? 'صباحاً' : value.endPeriod === 'evening' ? 'مساءً' : value.endPeriod;
+        return `${start} (${startPeriod}) - ${end} (${endPeriod})`;
+      }
+      
+      // Handle MongoDB ObjectId (check if it looks like an ObjectId)
+      if (value._id || (typeof value === 'object' && Object.keys(value).length === 0)) {
+        return 'غير محدد';
+      }
+      
+      // Handle other objects - format them nicely
+      const entries = Object.entries(value)
+        .filter(([key]) => !['_id', '__v', 'createdAt', 'updatedAt'].includes(key))
+        .map(([key, val]) => {
+          const label = getFieldLabel(key);
+          const formattedVal = formatValue(val);
+          return `${label}: ${formattedVal}`;
+        });
+      return entries.length > 0 ? entries.join(', ') : 'كائن فارغ';
+    }
+    
+    // Check if value is a MongoDB ObjectId string (24 hex characters)
+    if (typeof value === 'string' && /^[0-9a-fA-F]{24}$/.test(value)) {
+      return 'غير محدد';
+    }
+    
+    // Handle empty strings
+    if (value === '') {
+      return '-';
     }
     
     // Format specific fields
@@ -100,6 +175,12 @@ const HistoryManagement: React.FC<HistoryManagementProps> = ({ userRole, token }
         return 'إناث فقط';
       case 'mixed':
         return 'مختلط';
+      case 'any':
+        return 'لا يهم';
+      case 'single':
+        return 'يوم واحد';
+      case 'multi_day':
+        return 'متعدد الأيام';
       default:
         return strValue;
     }
@@ -118,6 +199,9 @@ const HistoryManagement: React.FC<HistoryManagementProps> = ({ userRole, token }
     // Technical fields to ignore
     const technicalFields = ['_id', '__v', 'createdAt', 'updatedAt'];
     
+    // Fields that should be treated as single units (show name only)
+    const populatedFields = ['pack', 'typePhotographie'];
+    
     // Get all keys from both objects
     const allKeys = new Set([...Object.keys(before || {}), ...Object.keys(after || {})]);
     
@@ -125,14 +209,38 @@ const HistoryManagement: React.FC<HistoryManagementProps> = ({ userRole, token }
       // Skip technical fields
       if (technicalFields.includes(key)) continue;
       
+      // Skip nested fields of populated objects (they'll be handled by their parent)
+      if (key.includes('.') && populatedFields.some(field => key.startsWith(field + '.'))) {
+        continue;
+      }
+      
       const beforeValue = before?.[key];
       const afterValue = after?.[key];
       
-      // Handle nested objects (like invoice)
-      if (typeof beforeValue === 'object' && typeof afterValue === 'object' && 
+      // Handle populated objects (show only the name)
+      if (populatedFields.includes(key) && 
+          typeof beforeValue === 'object' && typeof afterValue === 'object' && 
           beforeValue !== null && afterValue !== null) {
+        
+        const fieldLabel = getFieldLabel(key);
+        const changed = JSON.stringify(beforeValue._id || beforeValue) !== JSON.stringify(afterValue._id || afterValue);
+        
+        comparison.push({
+          field: key,
+          label: fieldLabel,
+          before: formatValue(beforeValue),
+          after: formatValue(afterValue),
+          changed
+        });
+      }
+      // Handle nested objects (like invoice)
+      else if (typeof beforeValue === 'object' && typeof afterValue === 'object' && 
+               beforeValue !== null && afterValue !== null) {
         const nestedKeys = new Set([...Object.keys(beforeValue), ...Object.keys(afterValue)]);
         for (const nestedKey of nestedKeys) {
+          // Skip technical nested fields
+          if (technicalFields.includes(nestedKey)) continue;
+          
           const beforeNested = beforeValue?.[nestedKey];
           const afterNested = afterValue?.[nestedKey];
           
@@ -413,46 +521,52 @@ const HistoryManagement: React.FC<HistoryManagementProps> = ({ userRole, token }
                     </summary>
                     <div className="mt-3">
                       {/* Field-by-field comparison table */}
-                      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
-                        <table className="w-full text-sm">
-                          <thead className="bg-gray-50">
-                            <tr>
-                              <th className="px-4 py-2 text-right text-gray-700 font-medium">الحقل</th>
-                              <th className="px-4 py-2 text-center text-gray-700 font-medium">قبل</th>
-                              <th className="px-4 py-2 text-center text-gray-700 font-medium">بعد</th>
-                              <th className="px-4 py-2 text-center text-gray-700 font-medium">التغيير</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-gray-200">
-                            {createFieldComparison(item.changes.before, item.changes.after).map((field, index) => (
-                              <tr 
-                                key={field.field} 
-                                className={field.changed ? 'bg-yellow-50' : 'bg-gray-50'}
-                              >
-                                <td className="px-4 py-2 text-right font-medium text-gray-900">
-                                  {field.label}
-                                </td>
-                                <td className={`px-4 py-2 text-center ${field.changed ? 'text-red-600 font-medium' : 'text-gray-600'}`}>
-                                  {field.before || '-'}
-                                </td>
-                                <td className={`px-4 py-2 text-center ${field.changed ? 'text-green-600 font-medium' : 'text-gray-600'}`}>
-                                  {field.after || '-'}
-                                </td>
-                                <td className="px-4 py-2 text-center">
-                                  {field.changed ? (
-                                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                                      ✅ تغير
-                                    </span>
-                                  ) : (
-                                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
-                                      ◻️ نفسه
-                                    </span>
-                                  )}
-                                </td>
+                      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden max-w-full">
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-sm min-w-[600px]">
+                            <thead className="bg-gray-50">
+                              <tr>
+                                <th className="px-4 py-2 text-right text-gray-700 font-medium whitespace-nowrap min-w-[120px]">الحقل</th>
+                                <th className="px-4 py-2 text-center text-gray-700 font-medium whitespace-nowrap min-w-[200px]">قبل</th>
+                                <th className="px-4 py-2 text-center text-gray-700 font-medium whitespace-nowrap min-w-[200px]">بعد</th>
+                                <th className="px-4 py-2 text-center text-gray-700 font-medium whitespace-nowrap min-w-[80px]">التغيير</th>
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                            </thead>
+                            <tbody className="divide-y divide-gray-200">
+                              {createFieldComparison(item.changes.before, item.changes.after).map((field, index) => (
+                                <tr 
+                                  key={field.field} 
+                                  className={field.changed ? 'bg-yellow-50' : 'bg-gray-50'}
+                                >
+                                  <td className="px-4 py-2 text-right font-medium text-gray-900 whitespace-nowrap">
+                                    {field.label}
+                                  </td>
+                                  <td className={`px-4 py-2 text-center ${field.changed ? 'text-red-600 font-medium' : 'text-gray-600'} max-w-[200px] break-words`}>
+                                    <div className="truncate" title={field.before || '-'}>
+                                      {field.before || '-'}
+                                    </div>
+                                  </td>
+                                  <td className={`px-4 py-2 text-center ${field.changed ? 'text-green-600 font-medium' : 'text-gray-600'} max-w-[200px] break-words`}>
+                                    <div className="truncate" title={field.after || '-'}>
+                                      {field.after || '-'}
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-2 text-center whitespace-nowrap">
+                                    {field.changed ? (
+                                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                        ✅ تغير
+                                      </span>
+                                    ) : (
+                                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
+                                        ◻️ نفسه
+                                      </span>
+                                    )}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
                       </div>
                       
                       {/* Summary of changes */}

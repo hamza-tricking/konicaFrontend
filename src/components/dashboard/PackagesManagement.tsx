@@ -37,6 +37,7 @@ interface PackagesManagementProps {
   onSetFormData?: (data: any) => void;
   onSubmit?: (e: React.FormEvent<HTMLFormElement>) => void;
   loading?: boolean;
+  token?: string;
 }
 
 const PackagesManagement: React.FC<PackagesManagementProps> = ({ 
@@ -49,7 +50,8 @@ const PackagesManagement: React.FC<PackagesManagementProps> = ({
   formData: externalFormData,
   onSetFormData,
   onSubmit: externalOnSubmit,
-  loading: externalLoading
+  loading: externalLoading,
+  token
 }) => {
   const [packages, setPackages] = useState<Pack[]>(initialPackages);
   const [internalLoading, setInternalLoading] = useState(false);
@@ -239,7 +241,10 @@ const PackagesManagement: React.FC<PackagesManagementProps> = ({
       onConfirm: async () => {
         try {
           const response = await fetch(`https://dmtart.pro/konica/api/packs/${id}`, {
-            method: 'DELETE'
+            method: 'DELETE',
+            headers: {
+              'Authorization': `Bearer ${token}`
+            }
           });
 
           if (response.ok) {
@@ -292,10 +297,10 @@ const PackagesManagement: React.FC<PackagesManagementProps> = ({
       {/* Packages Table */}
       <div className="overflow-x-auto">
         <table className="w-full text-white">
-          <thead>
+          <thead >
             <tr className="border-b border-white/20">
-              <th className="text-right p-3">اسم الباقة</th>
-              <th className="text-right p-3">الوصف</th>
+              <th className="text-right p-3 ">اسم الباقة</th>
+              <th className="text-right p-3 ">الوصف</th>
               <th className="text-right p-3">السعر</th>
               <th className="text-right p-3">المميزات</th>
               <th className="text-right p-3">الحالة</th>
@@ -311,8 +316,8 @@ const PackagesManagement: React.FC<PackagesManagementProps> = ({
               </tr>
             ) : (
               packages.map((pack) => (
-                <tr key={pack._id} className="border-b border-white/10 hover:bg-white/5 transition-colors">
-                  <td className="p-3">
+                <tr key={pack._id} className="border-b  border-white/10 hover:bg-white/5 transition-colors">
+                  <td className="p-1">
                     <div className="flex items-center space-x-3 space-x-reverse">
                       {pack.photo && (
                         <img 

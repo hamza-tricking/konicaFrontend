@@ -20,6 +20,8 @@ import ExtraServicesManagement from '@/components/dashboard/ExtraServicesManagem
 import ExtraServiceFormModal from '@/components/dashboard/ExtraServiceFormModal';
 import EventTypesManagement from '@/components/dashboard/EventTypesManagement';
 import EventTypeFormModal from '@/components/dashboard/EventTypeFormModal';
+import { processImageUrl, decodeImageUrl } from '@/utils/imageUtils';
+import type { ExtraServiceFormValues } from '@/components/dashboard/ExtraServiceFormModal';
 import FinancialManagement from '@/components/dashboard/FinancialManagement';
 import { OrdersManagement } from '@/components/dashboard/OrdersManagement';
 import HistoryManagement from '@/components/dashboard/HistoryManagement';
@@ -32,11 +34,11 @@ import LoadingSpinner from '@/components/LoadingSpinner';
 // Stats Story Component is now in StatsCards.tsx
 
 // Quick Action Button Component
-const QuickActionButton = ({ 
-  title, 
-  description, 
-  icon, 
-  iconBg, 
+const QuickActionButton = ({
+  title,
+  description,
+  icon,
+  iconBg,
   iconColor,
   action,
   onAction
@@ -49,7 +51,7 @@ const QuickActionButton = ({
   action: string;
   onAction: (action: string) => void;
 }) => (
-  <button 
+  <button
     onClick={() => onAction(action)}
     className="relative group w-full"
   >
@@ -65,11 +67,11 @@ const QuickActionButton = ({
 );
 
 // Activity Item Component
-const ActivityItem = ({ 
-  title, 
-  subtitle, 
-  time, 
-  color 
+const ActivityItem = ({
+  title,
+  subtitle,
+  time,
+  color
 }: {
   title: string;
   subtitle: string;
@@ -261,7 +263,7 @@ export default function Dashboard() {
   });
 
   // ALL useEffect calls must be here - after all useState calls, before any conditional logic
-  
+
   // Authentication useEffect
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -275,11 +277,11 @@ export default function Dashboard() {
     try {
       const parsedUser = JSON.parse(userData);
       console.log('Dashboard - User role:', parsedUser.role);
-      
+
       // Check if user has admin or sous admin role
       if (parsedUser.role !== 'admin' && parsedUser.role !== 'sous admin') {
         console.log('Access denied - User role:', parsedUser.role);
-        
+
         // Redirect based on role - DO NOT SET USER STATE
         if (parsedUser.role === 'employer') {
           router.push('/employer-dashboard');
@@ -288,7 +290,7 @@ export default function Dashboard() {
         }
         return;
       }
-      
+
       setUser(parsedUser);
     } catch (error) {
       console.error('Error parsing user data:', error);
@@ -414,14 +416,14 @@ export default function Dashboard() {
   const loadDashboardData = async () => {
     try {
       setLoading(true);
-      
+
       // Get token for authenticated requests
       const token = localStorage.getItem('token');
       const headers = {
         'Content-Type': 'application/json',
         ...(token && { 'Authorization': `Bearer ${token}` })
       };
-      
+
       // Load all data in parallel
       const [reservationsRes, packsRes, usersRes, servicesRes, eventTypesRes] = await Promise.all([
         fetch('https://dmtart.pro/konica/api/reservations', { headers }),
@@ -482,7 +484,7 @@ export default function Dashboard() {
           usersData = await usersRes.json();
           console.log('Users data:', usersData);
           setUsers(usersData);
-          
+
           // Create staff data from users (excluding admins)
           const staffData = usersData
             .filter((user: any) => user.role !== 'admin' && user.role !== 'sous admin')
@@ -625,7 +627,7 @@ export default function Dashboard() {
   // User management functions
   const handleCreateUser = async (userData: any) => {
     setFormLoading(true);
-    
+
     try {
       const response = await fetch('https://dmtart.pro/konica/api/auth/register', {
         method: 'POST',
@@ -637,7 +639,7 @@ export default function Dashboard() {
 
       if (response.ok) {
         const createdUser = await response.json();
-        
+
         // Refresh users list
         try {
           const token = localStorage.getItem('token');
@@ -655,7 +657,7 @@ export default function Dashboard() {
           // Fallback: add the new user to existing list
           setUsers(prevUsers => [...prevUsers, createdUser]);
         }
-        
+
         // Close modal and reset form
         setShowUserForm(false);
         setNewUser({
@@ -665,7 +667,7 @@ export default function Dashboard() {
           fullName: '',
           profilePhoto: ''
         });
-        
+
         // Show success notification
         setNotification({
           show: true,
@@ -698,7 +700,7 @@ export default function Dashboard() {
     // Find user to get their name for the notification
     const userToDelete = users.find(user => user._id === id);
     const userName = userToDelete?.username || 'هذا المستخدم';
-    
+
     setNotification({
       show: true,
       type: 'warning',
@@ -744,10 +746,10 @@ export default function Dashboard() {
 
   const handleUpdateUser = async (userData: any) => {
     setFormLoading(true);
-    
+
     try {
       const token = localStorage.getItem('token');
-      
+
       const response = await fetch(`https://dmtart.pro/konica/api/users/${userData._id}`, {
         method: 'PUT',
         headers: {
@@ -764,10 +766,10 @@ export default function Dashboard() {
 
       if (response.ok) {
         const updatedUser = await response.json();
-        
+
         // Update users list
         setUsers(users.map(user => user._id === userData._id ? updatedUser : user));
-        
+
         // Show success notification
         setNotification({
           show: true,
@@ -802,14 +804,29 @@ export default function Dashboard() {
     setPackFormLoading(true);
 
     try {
-      const featuresArray = packFormData.features.split(',').map((f: string) => f.trim()).filter((f: string) => f);
-      const packData = {
-        name: packFormData.name,
-        description: packFormData.description,
-        price: parseFloat(packFormData.price),
+      // Get the latest form data from the event (passed by PackFormModal)
+      const form = e.target as HTMLFormElement;
+      const formData = new FormData(form);
+
+      const name = formData.get('name') as string || packFormData.name;
+      const description = formData.get('description') as string || packFormData.description;
+      const price = formData.get('price') as string || packFormData.price;
+      const features = formData.get('features') as string || packFormData.features;
+      const photo = formData.get('photo') as string || packFormData.photo;
+
+      const featuresArray = features.split(',').map((f: string) => f.trim()).filter((f: string) => f);
+
+      const processedPhoto = photo ? processImageUrl(photo) : null;
+
+      const packData: any = {
+        name: name?.trim(),
+        description: description?.trim(),
+        price: parseFloat(price) || 0,
         features: featuresArray,
-        photo: packFormData.photo || null
+        ...(processedPhoto && { photo: processedPhoto })
       };
+
+      console.log('Sending pack data:', packData);
 
       if (editingPack) {
         // Update existing pack
@@ -825,10 +842,10 @@ export default function Dashboard() {
 
         if (response.ok) {
           const updatedPack = await response.json();
-          
+
           // Update both packs and packages states
           setPacks(packs.map((p: any) => p._id === editingPack._id ? updatedPack : p));
-          
+
           // Also update the packages state for stats
           const updatedPackage = {
             id: updatedPack._id,
@@ -839,7 +856,7 @@ export default function Dashboard() {
             expectedProfit: (updatedPack.price || 0) - (updatedPack.cost || 0)
           };
           setPackages(packages.map((p: any) => p.id === updatedPack._id ? updatedPackage : p));
-          
+
           setNotification({
             show: true,
             type: 'success',
@@ -861,10 +878,10 @@ export default function Dashboard() {
 
         if (response.ok) {
           const newPack = await response.json();
-          
+
           // Update both packs and packages states
           setPacks([...packs, newPack]);
-          
+
           // Also update the packages state for stats
           const newPackage = {
             id: newPack._id,
@@ -875,7 +892,7 @@ export default function Dashboard() {
             expectedProfit: (newPack.price || 0) - (newPack.cost || 0)
           };
           setPackages([...packages, newPackage]);
-          
+
           setNotification({
             show: true,
             type: 'success',
@@ -915,7 +932,7 @@ export default function Dashboard() {
 
   const handleDeletePack = async (id: string) => {
     const packToDelete = packs.find((p: any) => p._id === id);
-    
+
     setNotification({
       show: true,
       type: 'warning',
@@ -931,7 +948,7 @@ export default function Dashboard() {
             // Update both packs and packages states
             setPacks(packs.filter((p: any) => p._id !== id));
             setPackages(packages.filter((p: any) => p.id !== id));
-            
+
             setNotification({
               show: true,
               type: 'success',
@@ -959,25 +976,44 @@ export default function Dashboard() {
   };
 
   // Extra Service management functions
-  const handleServiceSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleServiceSubmit = async (formValues: ExtraServiceFormValues) => {
     setServiceFormLoading(true);
 
     try {
-      const serviceData = {
-        name: serviceFormData.name,
-        description: serviceFormData.description,
-        photo: serviceFormData.photo || null,
-        price: parseFloat(serviceFormData.price) || 0
+      const name = formValues.name?.trim();
+      const description = formValues.description?.trim();
+      const photo = formValues.photo?.trim();
+      const price = formValues.price;
+
+      const processedPhoto = photo ? processImageUrl(photo) : null;
+
+      if (photo && !processedPhoto) {
+        setNotification({
+          show: true,
+          type: 'error',
+          title: 'رابط الصورة غير صالح',
+          message: 'يرجى إدخال رابط صورة صحيح (http أو https)، أو رابط Google Drive صالح.'
+        });
+        return;
+      }
+
+      const serviceData: any = {
+        name,
+        description,
+        price: parseFloat(price) || 0,
+        ...(processedPhoto ? { photo: processedPhoto } : { photo: null }),
+      };
+
+      const token = localStorage.getItem('token');
+      const headers = {
+        'Content-Type': 'application/json',
+        ...(token && { Authorization: `Bearer ${token}` }),
       };
 
       if (editingService) {
-        // Update existing service
         const response = await fetch(`https://dmtart.pro/konica/api/extra-services/${editingService._id}`, {
           method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
+          headers,
           body: JSON.stringify(serviceData),
         });
 
@@ -990,14 +1026,21 @@ export default function Dashboard() {
             title: 'تم تحديث الخدمة بنجاح',
             message: `تم تحديث الخدمة "${serviceData.name}" بنجاح.`
           });
+          setServiceFormData({ name: '', description: '', photo: '', price: '' });
+          setEditingService(null);
+          setShowServiceForm(false);
+        } else {
+          setNotification({
+            show: true,
+            type: 'error',
+            title: 'خطأء في حفظ الخدمة',
+            message: 'حدث خطأ ما أثناء تحديث الخدمة. يرجى المحاولة مرة أخرى.'
+          });
         }
       } else {
-        // Create new service
         const response = await fetch('https://dmtart.pro/konica/api/extra-services', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
+          headers,
           body: JSON.stringify(serviceData),
         });
 
@@ -1010,13 +1053,18 @@ export default function Dashboard() {
             title: 'تم إضافة الخدمة بنجاح',
             message: `تم إضافة الخدمة "${serviceData.name}" بنجاح إلى النظام.`
           });
+          setServiceFormData({ name: '', description: '', photo: '', price: '' });
+          setEditingService(null);
+          setShowServiceForm(false);
+        } else {
+          setNotification({
+            show: true,
+            type: 'error',
+            title: 'خطأء في حفظ الخدمة',
+            message: 'حدث خطأ ما أثناء إضافة الخدمة. يرجى المحاولة مرة أخرى.'
+          });
         }
       }
-
-      // Reset form
-      setServiceFormData({ name: '', description: '', photo: '', price: '' });
-      setEditingService(null);
-      setShowServiceForm(false);
     } catch (error) {
       setNotification({
         show: true,
@@ -1034,7 +1082,7 @@ export default function Dashboard() {
     setServiceFormData({
       name: service.name,
       description: service.description || '',
-      photo: service.photo || '',
+      photo: service.photo ? decodeImageUrl(service.photo) : '',
       price: service.price?.toString() || ''
     });
     setShowServiceForm(true);
@@ -1042,7 +1090,7 @@ export default function Dashboard() {
 
   const handleDeleteService = async (id: string) => {
     const serviceToDelete = extraServices.find((s: any) => s._id === id);
-    
+
     setNotification({
       show: true,
       type: 'warning',
@@ -1050,8 +1098,12 @@ export default function Dashboard() {
       message: `هل أنت متأكد من حذف الخدمة "${serviceToDelete?.name}"؟ لا يمكن التراجع عن هذا الإجراء.`,
       onConfirm: async () => {
         try {
+          const token = localStorage.getItem('token');
           const response = await fetch(`https://dmtart.pro/konica/api/extra-services/${id}`, {
-            method: 'DELETE'
+            method: 'DELETE',
+            headers: {
+              ...(token && { 'Authorization': `Bearer ${token}` })
+            }
           });
 
           if (response.ok) {
@@ -1088,18 +1140,32 @@ export default function Dashboard() {
     setEventTypeFormLoading(true);
 
     try {
-      const eventTypeData = {
-        name: eventTypeFormData.name,
-        description: eventTypeFormData.description,
-        photo: eventTypeFormData.photo || null
+      // Get the latest form data from the event (passed by EventTypeFormModal)
+      const form = e.target as HTMLFormElement;
+      const formData = new FormData(form);
+
+      const name = formData.get('name') as string || eventTypeFormData.name;
+      const description = formData.get('description') as string || eventTypeFormData.description;
+      const photo = formData.get('photo') as string || eventTypeFormData.photo;
+
+      const processedPhoto = photo ? processImageUrl(photo) : null;
+
+      const eventTypeData: any = {
+        name,
+        description,
+        ...(processedPhoto && { photo: processedPhoto })
       };
+
+      console.log('Sending event type data:', eventTypeData);
 
       if (editingEventType) {
         // Update existing event type
+        const token = localStorage.getItem('token');
         const response = await fetch(`https://dmtart.pro/konica/api/type-photographie/${editingEventType._id}`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
+            ...(token && { 'Authorization': `Bearer ${token}` })
           },
           body: JSON.stringify(eventTypeData),
         });
@@ -1113,16 +1179,39 @@ export default function Dashboard() {
             title: 'تم تحديث نوع المناسبة بنجاح',
             message: `تم تحديث نوع المناسبة "${eventTypeData.name}" بنجاح.`
           });
+        } else {
+          let errorData: any = {};
+          try {
+            errorData = await response.json();
+            console.log('PUT error response data:', errorData);
+          } catch (jsonError) {
+            console.log('Failed to parse PUT error as JSON:', jsonError);
+          }
+
+          setNotification({
+            show: true,
+            type: 'error',
+            title: 'خطأء في تحديث نوع المناسبة',
+            message: errorData.message || 'حدث خطأ ما أثناء تحديث نوع المناسبة. يرجى المحاولة مرة أخرى.'
+          });
         }
       } else {
         // Create new event type
+        const token = localStorage.getItem('token');
+        console.log('Token exists:', !!token);
+        console.log('Token length:', token?.length);
+
         const response = await fetch('https://dmtart.pro/konica/api/type-photographie', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            ...(token && { 'Authorization': `Bearer ${token}` })
           },
           body: JSON.stringify(eventTypeData),
         });
+
+        console.log('Response status:', response.status);
+        console.log('Response ok:', response.ok);
 
         if (response.ok) {
           const newEventType = await response.json();
@@ -1132,6 +1221,27 @@ export default function Dashboard() {
             type: 'success',
             title: 'تم إضافة نوع المناسبة بنجاح',
             message: `تم إضافة نوع المناسبة "${eventTypeData.name}" بنجاح إلى النظام.`
+          });
+        } else {
+          let errorData: any = {};
+          try {
+            errorData = await response.json();
+            console.log('Error response data:', errorData);
+          } catch (jsonError) {
+            console.log('Failed to parse error as JSON:', jsonError);
+            try {
+              const errorText = await response.text();
+              console.log('Error response text:', errorText);
+            } catch (textError) {
+              console.log('Failed to get error text:', textError);
+            }
+          }
+
+          setNotification({
+            show: true,
+            type: 'error',
+            title: 'خطأء في إضافة نوع المناسبة',
+            message: errorData.message || `حدث خطأ ما أثناء إضافة نوع المناسبة (Status: ${response.status}). يرجى المحاولة مرة أخرى.`
           });
         }
       }
@@ -1164,7 +1274,7 @@ export default function Dashboard() {
 
   const handleDeleteEventType = async (id: string) => {
     const eventTypeToDelete = eventTypes.find((et: any) => et._id === id);
-    
+
     setNotification({
       show: true,
       type: 'warning',
@@ -1226,7 +1336,7 @@ export default function Dashboard() {
 
     // Update the editingReservation with the updated data
     setEditingReservation(updatedReservation);
-    
+
     // Update the reservations list
     setReservations(prev => prev.map(r => r._id === updatedReservation._id ? updatedReservation : r));
   };
@@ -1252,18 +1362,18 @@ export default function Dashboard() {
         pack: reservationFormData.pack,
         typePhotographie: reservationFormData.typePhotographie,
         teamPreference: reservationFormData.teamPreference,
-        assignedEmployers: reservationFormData.assignedEmployer 
+        assignedEmployers: reservationFormData.assignedEmployer
           ? reservationFormData.assignedEmployer.split(',').filter(id => id.trim())
           : [],
         notes: reservationFormData.notes,
         additionalItems: reservationFormData.additionalItems || [],
       };
-      
-      
+
+
       console.log('=== SUBMITTING RESERVATION DATA ===');
       console.log('Additional Items:', reservationData.additionalItems);
       console.log('Full Reservation Data:', JSON.stringify(reservationData, null, 2));
-      
+
       const reservationDataWithInvoice = {
         ...reservationData,
         invoice: {
@@ -1293,12 +1403,12 @@ export default function Dashboard() {
 
         if (response.ok) {
           const updatedReservation = await response.json();
-          
+
           // Update the reservations list with the new data
-          setReservations(prevReservations => 
+          setReservations(prevReservations =>
             prevReservations.map(r => (r as any)._id === (editingReservation as any)._id ? updatedReservation : r)
           );
-          
+
           setNotification({
             show: true,
             type: 'success',
@@ -1317,7 +1427,7 @@ export default function Dashboard() {
         if (response.ok) {
           const newReservation = await response.json();
           console.log('New reservation created:', newReservation);
-          
+
           // Fetch the complete reservation with all populated data
           try {
             const token = localStorage.getItem('token');
@@ -1326,7 +1436,7 @@ export default function Dashboard() {
                 'Authorization': `Bearer ${token}`,
               },
             });
-            
+
             if (completeReservationResponse.ok) {
               const completeReservation = await completeReservationResponse.json();
               console.log('Complete reservation fetched:', completeReservation);
@@ -1340,7 +1450,7 @@ export default function Dashboard() {
             // Fallback: add the basic reservation if fetch fails
             setReservations(prevReservations => [newReservation, ...prevReservations]);
           }
-          
+
           // If this reservation was created from an order, update order state to 'accepted'
           if (currentOrderForReservation) {
             try {
@@ -1367,7 +1477,7 @@ export default function Dashboard() {
               console.error('Error updating order state:', error);
             }
           }
-          
+
           setNotification({
             show: true,
             type: 'success',
@@ -1431,11 +1541,11 @@ export default function Dashboard() {
   };
 
   const handleEditReservation = (reservation: any) => {
-  setEditingReservation(reservation);
-  
-  // Populate form with existing reservation data
-  const employerIds = reservation.assignedEmployers && reservation.assignedEmployers.length > 0 
-    ? reservation.assignedEmployers.map((employer: any) => {
+    setEditingReservation(reservation);
+
+    // Populate form with existing reservation data
+    const employerIds = reservation.assignedEmployers && reservation.assignedEmployers.length > 0
+      ? reservation.assignedEmployers.map((employer: any) => {
         // Handle both populated and non-populated employer data
         if (typeof employer === 'object' && employer._id) {
           return employer._id;
@@ -1445,42 +1555,42 @@ export default function Dashboard() {
           return String(employer);
         }
       }).join(',')
-    : '';
-  
-  const finalFormData = {
-    customerName: reservation.customerName || '',
-    customerPhone: reservation.customerPhone || '',
-    customerEmail: reservation.customerEmail || '',
-    location: reservation.location || '',
-    groomName: reservation.groomName || '',
-    brideName: reservation.brideName || '',
-    hallName: reservation.hallName || '',
-    date: reservation.date ? new Date(reservation.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-    period: reservation.period || '',
-    reservationType: reservation.reservationType || 'single',
-    multiDayPeriods: reservation.multiDayPeriods || [],
-    pack: reservation.pack?._id || reservation.pack || '',
-    typePhotographie: reservation.typePhotographie?._id || reservation.typePhotographie || '',
-    teamPreference: reservation.teamPreference || '',
-    assignedEmployer: employerIds,
-    notes: reservation.notes || '',
-    packPrice: reservation.invoice?.packPrice?.toString() || '',
-    additionalCharges: reservation.invoice?.additionalCharges?.toString() || '',
-    discount: reservation.invoice?.discount?.toString() || '',
-    paidAmount: reservation.invoice?.paidAmount?.toString() || '',
-    additionalItems: reservation.additionalItems || []
+      : '';
+
+    const finalFormData = {
+      customerName: reservation.customerName || '',
+      customerPhone: reservation.customerPhone || '',
+      customerEmail: reservation.customerEmail || '',
+      location: reservation.location || '',
+      groomName: reservation.groomName || '',
+      brideName: reservation.brideName || '',
+      hallName: reservation.hallName || '',
+      date: reservation.date ? new Date(reservation.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+      period: reservation.period || '',
+      reservationType: reservation.reservationType || 'single',
+      multiDayPeriods: reservation.multiDayPeriods || [],
+      pack: reservation.pack?._id || reservation.pack || '',
+      typePhotographie: reservation.typePhotographie?._id || reservation.typePhotographie || '',
+      teamPreference: reservation.teamPreference || '',
+      assignedEmployer: employerIds,
+      notes: reservation.notes || '',
+      packPrice: reservation.invoice?.packPrice?.toString() || '',
+      additionalCharges: reservation.invoice?.additionalCharges?.toString() || '',
+      discount: reservation.invoice?.discount?.toString() || '',
+      paidAmount: reservation.invoice?.paidAmount?.toString() || '',
+      additionalItems: reservation.additionalItems || []
+    };
+
+    // Set form data and show modal
+    setReservationFormData(finalFormData);
+    setShowReservationForm(true);
   };
-  
-  // Set form data and show modal
-  setReservationFormData(finalFormData);
-  setShowReservationForm(true);
-};
 
   // Handle date click from calendar - open reservation form with selected date
   const handleDateClick = (date: Date) => {
     // Format date for the form input
     const formattedDate = date.toISOString().split('T')[0];
-    
+
     // Initialize form with the selected date
     setReservationFormData({
       customerName: '',
@@ -1505,7 +1615,7 @@ export default function Dashboard() {
       paidAmount: '',
       additionalItems: []
     });
-    
+
     setShowReservationForm(true);
   };
 
@@ -1513,7 +1623,7 @@ export default function Dashboard() {
   const handleNewReservation = () => {
     // Format today's date for the form input
     const today = new Date().toISOString().split('T')[0];
-    
+
     // Initialize form with today's date
     setReservationFormData({
       customerName: '',
@@ -1538,17 +1648,17 @@ export default function Dashboard() {
       paidAmount: '',
       additionalItems: []
     });
-    
+
     setShowReservationForm(true);
   };
 
   // Handle opening reservation modal with order data
   const handleOpenReservationFromOrder = (order: any) => {
     console.log('Opening reservation modal with order data:', order);
-    
+
     // Set the current order being converted
     setCurrentOrderForReservation(order);
-    
+
     // Populate form with order data
     setReservationFormData({
       customerName: order.customerName || '',
@@ -1573,14 +1683,14 @@ export default function Dashboard() {
       paidAmount: order.invoice?.paidAmount?.toString() || '',
       additionalItems: order.additionalItems || []
     });
-    
+
     // Set editingReservation to null to indicate this is a new reservation from order
     setEditingReservation(null);
     setShowReservationForm(true);
   };
 
   const handleQuickAction = (action: string) => {
-    switch(action) {
+    switch (action) {
       case 'new-booking':
         // Open reservation form with today's date
         handleNewReservation();
@@ -1692,115 +1802,215 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen relative">
-      <div className="relative z-50">
-        <Navbar />
-      </div>
-      
+
       <div className="relative overflow-hidden">
-      {/* Animated gradient background */}
-      <div className="fixed  inset-0 bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
-        {/* Animated orbs */}
-        <div className="absolute top-0 -left-4 w-72 h-72 bg-purple-500 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
-        <div className="absolute top-0 -right-4 w-72 h-72 bg-yellow-500 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
-        <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-500 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
-        <div className="absolute bottom-0 right-20 w-72 h-72 bg-blue-500 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-6000"></div>
-        
-        {/* Grid pattern overlay */}
-        <div 
-          className="absolute inset-0 opacity-10"
-          style={{
-            backgroundImage: `linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px)`,
-            backgroundSize: '50px 50px'
-          }}
-        />
-        
-        {/* Subtle noise texture */}
-        <div 
-          className="absolute inset-0 opacity-20"
-          style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`
-          }}
-        />
-      </div>
-      
-      {/* Glass morphism overlay */}
-      <div className="fixed inset-0 bg-black/20 backdrop-blur-sm" />
-      
-      <div className="relative z-10 mt-[6rem]">
-        <div className="py-4 px-4 sm:px-6 lg:px-8 min-h-screen">
-          <div className="max-w-7xl mx-auto">
-            
-         
-            {/* Stats Cards */}
-            <StatsCards
-              statsData={statsData}
-              reservations={reservations}
-              selectedStat={selectedStat}
-              onStatClick={setSelectedStat}
-              onModalClose={() => setSelectedStat(null)}
-            />
+        {/* Animated gradient background */}
+        <div className="fixed  inset-0 bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
+          {/* Animated orbs */}
+          <div className="absolute top-0 -left-4 w-72 h-72 bg-purple-500 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
+          <div className="absolute top-0 -right-4 w-72 h-72 bg-yellow-500 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
+          <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-500 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
+          <div className="absolute bottom-0 right-20 w-72 h-72 bg-blue-500 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-6000"></div>
 
-            {/* Navigation Tabs */}
-            <NavigationTabs
-              activeTab={activeTab}
-              userRole={user?.role || 'user'}
-              onTabChange={setActiveTab}
-            />
+          {/* Grid pattern overlay */}
+          <div
+            className="absolute inset-0 opacity-10"
+            style={{
+              backgroundImage: `linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px)`,
+              backgroundSize: '50px 50px'
+            }}
+          />
 
-            {/* Tab Content */}
-            <div className="relative bg-gradient-to-br from-white/15 via-white/10 to-white/5 backdrop-blur-2xl rounded-3xl border border-white/30 shadow-2xl p-8">
-              
-              {/* Overview Tab */}
-              {activeTab === 'overview' && (
-                <div>
-                  <h2 className="text-2xl font-bold text-white mb-6">نظرة عامة</h2>
-                  <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-                    {statsData.map((stat) => (
-                      <div key={stat.id} className="group relative">
-                        <div className="absolute -inset-2 bg-gradient-to-br from-blue-400/30 to-blue-600/30 rounded-2xl blur-lg opacity-0 group-hover:opacity-100 transition-all duration-500"></div>
-                        <div className="relative bg-gradient-to-br from-white/15 via-white/10 to-white/5 backdrop-blur-xl rounded-2xl border border-white/30 p-6 hover:from-white/25 hover:via-white/15 hover:to-white/10 hover:shadow-2xl transition-all duration-500 text-center">
-                          <div className={`w-12 h-12 ${stat.gradientColors} rounded-2xl flex items-center justify-center mb-4 mx-auto`}>
-                            {stat.icon}
+          {/* Subtle noise texture */}
+          <div
+            className="absolute inset-0 opacity-20"
+            style={{
+              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`
+            }}
+          />
+        </div>
+
+        {/* Glass morphism overlay */}
+        <div className="fixed inset-0 bg-black/20 backdrop-blur-sm" />
+
+        <div className="relative z-10 mt-[6rem]">
+          <div className="py-4 px-4 sm:px-6 lg:px-8 min-h-screen">
+            <div className="max-w-7xl mx-auto">
+
+
+              {/* Stats Cards */}
+              <StatsCards
+                statsData={statsData}
+                reservations={reservations}
+                selectedStat={selectedStat}
+                onStatClick={setSelectedStat}
+                onModalClose={() => setSelectedStat(null)}
+              />
+
+              {/* Navigation Tabs */}
+              <NavigationTabs
+                activeTab={activeTab}
+                userRole={user?.role || 'user'}
+                onTabChange={setActiveTab}
+              />
+
+              {/* Tab Content */}
+              <div className="relative bg-gradient-to-br from-white/15 via-white/10 to-white/5 backdrop-blur-2xl rounded-3xl border border-white/30 shadow-2xl p-8">
+
+                {/* Overview Tab */}
+                {activeTab === 'overview' && (
+                  <div>
+                    <h2 className="text-2xl font-bold text-white mb-6">نظرة عامة</h2>
+                    <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                      {statsData.map((stat) => (
+                        <div key={stat.id} className="group relative">
+                          <div className="absolute -inset-2 bg-gradient-to-br from-blue-400/30 to-blue-600/30 rounded-2xl blur-lg opacity-0 group-hover:opacity-100 transition-all duration-500"></div>
+                          <div className="relative bg-gradient-to-br from-white/15 via-white/10 to-white/5 backdrop-blur-xl rounded-2xl border border-white/30 p-6 hover:from-white/25 hover:via-white/15 hover:to-white/10 hover:shadow-2xl transition-all duration-500 text-center">
+                            <div className={`w-12 h-12 ${stat.gradientColors} rounded-2xl flex items-center justify-center mb-4 mx-auto`}>
+                              {stat.icon}
+                            </div>
+                            <h3 className="text-lg font-semibold text-white mb-2">{stat.title}</h3>
+                            <p className="text-3xl font-bold text-white">{stat.value}</p>
                           </div>
-                          <h3 className="text-lg font-semibold text-white mb-2">{stat.title}</h3>
-                          <p className="text-3xl font-bold text-white">{stat.value}</p>
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
+
+                    {/* Quick Actions */}
+                    <div className="mt-8">
+                      <QuickActions
+                        actions={quickActionsData}
+                        onActionClick={handleQuickAction}
+                        columns={4}
+                      />
+                    </div>
                   </div>
-                  
-                  {/* Quick Actions */}
-                  <div className="mt-8">
-                    <QuickActions
-                      actions={quickActionsData}
-                      onActionClick={handleQuickAction}
-                      columns={4}
+                )}
+
+                {/* Users Tab - Admin only */}
+                {activeTab === 'users' && user?.role === 'admin' && (
+                  <UserManagement
+                    users={users}
+                    loading={loading}
+                    onCreateUser={handleCreateUser}
+                    onUpdateUser={handleUpdateUser}
+                    onDeleteUser={handleDeleteUser}
+                    showUserForm={showUserForm}
+                    onToggleUserForm={() => setShowUserForm(!showUserForm)}
+                  />
+                )}
+
+                {/* Reservations Tab */}
+                {activeTab === 'reservations' && (
+                  <div className="space-y-6">
+                    <ReservationsManagement
+                      initialReservations={reservations}
+                      token={localStorage.getItem('token') || ''}
+                      onAddReservation={() => setShowReservationForm(true)}
+                      onEditReservation={handleEditReservation}
+                      onNotification={(notification) => {
+                        setNotification({
+                          show: true,
+                          type: notification.type,
+                          title: notification.title,
+                          message: notification.message,
+                          onConfirm: notification.onConfirm
+                        });
+                      }}
+                    />
+
+                    <ReservationCalendar
+                      reservations={reservations}
+                      onNotification={(notification) => {
+                        setNotification({
+                          show: true,
+                          type: notification.type,
+                          title: notification.title,
+                          message: notification.message,
+                          onConfirm: notification.onConfirm
+                        });
+                      }}
+                      onDateClick={handleDateClick}
+                      onEditReservation={handleEditReservation}
+                      packs={packs}
+                      eventTypes={eventTypes}
+                      users={users}
                     />
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* Users Tab - Admin only */}
-              {activeTab === 'users' && user?.role === 'admin' && (
-                <UserManagement
-                  users={users}
-                  loading={loading}
-                  onCreateUser={handleCreateUser}
-                  onUpdateUser={handleUpdateUser}
-                  onDeleteUser={handleDeleteUser}
-                  showUserForm={showUserForm}
-                  onToggleUserForm={() => setShowUserForm(!showUserForm)}
-                />
-              )}
+                {/* Orders Tab */}
+                {activeTab === 'orders' && (
+                  <div data-tab="orders">
+                    <OrdersManagement
+                      onNotification={setNotification}
+                      onOpenReservationModal={handleOpenReservationFromOrder}
+                      userRole={user?.role}
+                      refreshOrders={() => {
+                        console.log('Refreshing orders due to trigger:', ordersRefreshTrigger);
+                      }}
+                    />
+                  </div>
+                )}
 
-              {/* Reservations Tab */}
-              {activeTab === 'reservations' && (
-                <div className="space-y-6">
-                  <ReservationsManagement
-                    initialReservations={reservations}
+                {/* Services Tab */}
+                {activeTab === 'services' && (
+                  <ExtraServicesManagement
+                    initialServices={extraServices}
+                    onAddService={() => setShowServiceForm(true)}
+                    onEditService={handleEditService}
+                    onServiceDelete={(deletedId: string) => {
+                      setExtraServices(extraServices.filter((s: any) => s._id !== deletedId));
+                    }}
+                    onNotification={(notification) => {
+                      setNotification({
+                        show: true,
+                        type: notification.type,
+                        title: notification.title,
+                        message: notification.message,
+                        onConfirm: notification.onConfirm
+                      });
+                    }}
+                  />
+                )}
+
+                {/* Events Tab - Admin & Employer */}
+                {activeTab === 'events' && (user?.role === 'admin' || user?.role === 'employer') && (
+                  <EventTypesManagement
+                    initialEventTypes={eventTypes}
+                    onAddEventType={() => setShowEventTypeForm(true)}
+                    onEditEventType={handleEditEventType}
+                    onEventTypeDelete={(deletedId: string) => {
+                      setEventTypes(eventTypes.filter(et => et._id !== deletedId));
+                    }}
+                    onNotification={(notification) => {
+                      setNotification({
+                        show: true,
+                        type: notification.type,
+                        title: notification.title,
+                        message: notification.message,
+                        onConfirm: notification.onConfirm
+                      });
+                    }}
+                  />
+                )}
+
+                {/* Packages Tab */}
+                {activeTab === 'packages' && (
+                  <PackagesManagement
+                    initialPackages={packs}
+                    showForm={showPackForm}
+                    onToggleForm={() => setShowPackForm(!showPackForm)}
+                    editingPack={editingPack}
+                    onSetEditingPack={(pack) => setEditingPack(pack)}
+                    formData={packFormData}
+                    onSetFormData={(data) => setPackFormData(data)}
+                    onSubmit={handlePackSubmit}
+                    loading={packFormLoading}
                     token={localStorage.getItem('token') || ''}
-                    onAddReservation={() => setShowReservationForm(true)}
-                    onEditReservation={handleEditReservation}
+                    onPackDelete={(deletedId: string) => {
+                      setPacks(packs.filter((p: any) => p._id !== deletedId));
+                    }}
                     onNotification={(notification) => {
                       setNotification({
                         show: true,
@@ -1811,137 +2021,43 @@ export default function Dashboard() {
                       });
                     }}
                   />
-                  
-                  <ReservationCalendar
-                    reservations={reservations}
-                    onNotification={(notification) => {
-                      setNotification({
-                        show: true,
-                        type: notification.type,
-                        title: notification.title,
-                        message: notification.message,
-                        onConfirm: notification.onConfirm
-                      });
-                    }}
-                    onDateClick={handleDateClick}
-                    onEditReservation={handleEditReservation}
-                    packs={packs}
-                    eventTypes={eventTypes}
-                    users={users}
-                  />
-                </div>
-              )}
+                )}
 
-              {/* Orders Tab */}
-              {activeTab === 'orders' && (
-                <div data-tab="orders">
-                  <OrdersManagement
-                    onNotification={setNotification}
-                    onOpenReservationModal={handleOpenReservationFromOrder}
-                    userRole={user?.role}
-                    refreshOrders={() => {
-                      console.log('Refreshing orders due to trigger:', ordersRefreshTrigger);
-                    }}
-                  />
-                </div>
-              )}
+                {activeTab === 'staff' && user?.role === 'admin' && (
+                  <div className="text-center py-12">
+                    <h3 className="text-2xl font-bold text-white mb-4">👷‍♂️ إدارة الموظفين</h3>
+                    <p className="text-white/70">هذه القسم قيد التطوير...</p>
+                  </div>
+                )}
 
-              {/* Services Tab */}
-              {activeTab === 'services' && (
-                <ExtraServicesManagement
-                  initialServices={extraServices}
-                  onAddService={() => setShowServiceForm(true)}
-                  onEditService={handleEditService}
-                  onNotification={(notification) => {
-                    setNotification({
-                      show: true,
-                      type: notification.type,
-                      title: notification.title,
-                      message: notification.message,
-                      onConfirm: notification.onConfirm
-                    });
-                  }}
-                />
-              )}
+                {activeTab === 'finance' && user?.role === 'admin' && (
+                  <FinancialManagement />
+                )}
 
-              {/* Events Tab - Admin & Employer */}
-              {activeTab === 'events' && (user?.role === 'admin' || user?.role === 'employer') && (
-                <EventTypesManagement
-                  initialEventTypes={eventTypes}
-                  onAddEventType={() => setShowEventTypeForm(true)}
-                  onEditEventType={handleEditEventType}
-                  onNotification={(notification) => {
-                    setNotification({
-                      show: true,
-                      type: notification.type,
-                      title: notification.title,
-                      message: notification.message,
-                      onConfirm: notification.onConfirm
-                    });
-                  }}
-                />
-              )}
+                {/* History Tab */}
+                {activeTab === 'history' && (
+                  <HistoryManagement userRole={user?.role || 'user'} token={localStorage.getItem('token') || ''} />
+                )}
 
-              {/* Packages Tab */}
-              {activeTab === 'packages' && (
-                <PackagesManagement
-                  initialPackages={packs}
-                  showForm={showPackForm}
-                  onToggleForm={() => setShowPackForm(!showPackForm)}
-                  editingPack={editingPack}
-                  onSetEditingPack={(pack) => setEditingPack(pack)}
-                  formData={packFormData}
-                  onSetFormData={(data) => setPackFormData(data)}
-                  onSubmit={handlePackSubmit}
-                  loading={packFormLoading}
-                  token={localStorage.getItem('token') || ''}
-                  onNotification={(notification) => {
-                    setNotification({
-                      show: true,
-                      type: notification.type,
-                      title: notification.title,
-                      message: notification.message,
-                      onConfirm: notification.onConfirm
-                    });
-                  }}
-                />
-              )}
-
-              {activeTab === 'staff' && user?.role === 'admin' && (
-                <div className="text-center py-12">
-                  <h3 className="text-2xl font-bold text-white mb-4">👷‍♂️ إدارة الموظفين</h3>
-                  <p className="text-white/70">هذه القسم قيد التطوير...</p>
-                </div>
-              )}
-
-              {activeTab === 'finance' && user?.role === 'admin' && (
-                <FinancialManagement />
-              )}
-
-              {/* History Tab */}
-              {activeTab === 'history' && (
-                <HistoryManagement userRole={user?.role || 'user'} token={localStorage.getItem('token') || ''} />
-              )}
-
-              {/* Notifications Tab */}
-              {activeTab === 'notifications' && (
-                <NotificationsManagement userRole={user?.role || 'user'} token={localStorage.getItem('token') || ''} />
-              )}
-            </div>
-
-            {/* Recent Activity - Only for overview tab */}
-            {activeTab === 'overview' && (
-              <div className="mt-8">
-                <RecentActivity
-                  activities={recentActivities}
-                  title="النشاط الأخير"
-                />
+                {/* Notifications Tab */}
+                {activeTab === 'notifications' && (
+                  <NotificationsManagement userRole={user?.role || 'user'} token={localStorage.getItem('token') || ''} />
+                )}
               </div>
-            )}
 
+              {/* Recent Activity - Only for overview tab */}
+              {activeTab === 'overview' && (
+                <div className="mt-8">
+                  <RecentActivity
+                    activities={recentActivities}
+                    title="النشاط الأخير"
+                  />
+                </div>
+              )}
+
+            </div>
           </div>
         </div>
-      </div>
       </div>
 
       {/* User Form Modal - Moved outside main container */}
@@ -1959,7 +2075,7 @@ export default function Dashboard() {
         type={notification.type}
         title={notification.title}
         message={notification.message}
-        onClose={() => setNotification({...notification, show: false})}
+        onClose={() => setNotification({ ...notification, show: false })}
         onConfirm={notification.onConfirm}
         confirmText={notification.type === 'warning' ? 'حذف' : 'تأكيد'}
         cancelText="إلغاء"

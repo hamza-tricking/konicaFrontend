@@ -1,5 +1,10 @@
 'use client';
 
+import {
+  getReservationT,
+  type ReservationLang,
+} from './reservationTranslations';
+
 interface TypePhotographie {
   _id: string;
   name: string;
@@ -8,19 +13,23 @@ interface TypePhotographie {
 }
 
 interface PhotographyTypeSelectionProps {
+  lang?: ReservationLang;
   photographyTypes: TypePhotographie[];
   selectedTypes: string[];
   onTypeToggle: (typeId: string) => void;
 }
 
 export const PhotographyTypeSelection: React.FC<PhotographyTypeSelectionProps> = ({
+  lang = 'fr',
   photographyTypes,
   selectedTypes,
-  onTypeToggle
+  onTypeToggle,
 }) => {
+  const t = getReservationT(lang).photography;
+
   return (
     <div>
-      <h2 className="text-2xl font-bold mb-6">اختر نوع التصوير</h2>
+      <h2 className="text-2xl font-bold mb-6">{t.title}</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {photographyTypes.map((type) => (
           <div
@@ -28,7 +37,7 @@ export const PhotographyTypeSelection: React.FC<PhotographyTypeSelectionProps> =
             onClick={() => onTypeToggle(type._id)}
             className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${
               selectedTypes.includes(type._id)
-                ? 'border-blue-900 bg-blue-50'
+                ? 'border-red-700 bg-red-50'
                 : 'border-gray-300 hover:border-gray-400'
             }`}
           >

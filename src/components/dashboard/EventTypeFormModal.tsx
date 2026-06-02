@@ -35,18 +35,22 @@ const EventTypeFormModal: React.FC<EventTypeFormModalProps> = ({
   formData,
   onFormDataChange
 }) => {
+  const [localForm, setLocalForm] = useState(formData);
+
+  // Update local form when parent formData changes (for edit mode)
+  useEffect(() => {
+    setLocalForm(formData);
+  }, [formData]);
+
   if (!show) return null;
 
   const handleChange = (field: string, value: string) => {
-    onFormDataChange({
-      ...formData,
-      [field]: value
-    });
+    setLocalForm({ ...localForm, [field]: value }); // ✅ سريع محلي فقط
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-[99999999] flex items-center justify-center p-4 animate-fade-in">
-      <div className="bg-white rounded-3xl p-8 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl transform transition-all duration-300 scale-100 animate-slide-up relative z-[100000000] border border-gray-200">
+    <div className="fixed inset-0 bg-black/70 z-[99999999] flex items-center justify-center p-4 animate-fade-in">
+      <div className="bg-white rounded-3xl p-8 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl transform transition-colors duration-300 scale-100 animate-slide-up relative z-[100000000] border border-gray-200">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 sm:mb-6 gap-4">
           <h3 className="text-lg sm:text-2xl font-bold bg-gradient-to-r from-yellow-500 to-orange-500 bg-clip-text text-transparent">
             {editingEventType ? 'تعديل نوع المناسبة' : 'إضافة نوع مناسبة جديد'}
@@ -61,17 +65,22 @@ const EventTypeFormModal: React.FC<EventTypeFormModalProps> = ({
           </button>
         </div>
         
-        <form onSubmit={onSubmit} className="space-y-5">
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          onFormDataChange(localForm); // ✅ تحديث واحد فقط
+          onSubmit(e);
+        }} className="space-y-5">
           <div className="group">
             <label className="block text-sm font-semibold text-gray-700 mb-2 group-focus-within:text-yellow-600 transition-colors">
               اسم نوع المناسبة *
             </label>
             <input
               type="text"
+              name="name"
               required
-              value={formData.name}
+              value={localForm.name}
               onChange={(e) => handleChange('name', e.target.value)}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white"
+              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition-colors duration-200 bg-gray-50 hover:bg-white"
               placeholder="أدخل اسم نوع المناسبة"
             />
           </div>
@@ -81,9 +90,10 @@ const EventTypeFormModal: React.FC<EventTypeFormModalProps> = ({
               الوصف
             </label>
             <textarea
-              value={formData.description}
+              name="description"
+              value={localForm.description}
               onChange={(e) => handleChange('description', e.target.value)}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white resize-none"
+              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition-colors duration-200 bg-gray-50 hover:bg-white resize-none"
               placeholder="أدخل وصف نوع المناسبة"
               rows={3}
             />
@@ -95,9 +105,10 @@ const EventTypeFormModal: React.FC<EventTypeFormModalProps> = ({
             </label>
             <input
               type="url"
-              value={formData.photo}
+              name="photo"
+              value={localForm.photo}
               onChange={(e) => handleChange('photo', e.target.value)}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white"
+              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition-colors duration-200 bg-gray-50 hover:bg-white"
               placeholder="أدخل رابط الصورة (اختياري)"
             />
           </div>
@@ -106,7 +117,7 @@ const EventTypeFormModal: React.FC<EventTypeFormModalProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 bg-gradient-to-r from-yellow-500 to-orange-500 text-white py-3 rounded-xl hover:from-yellow-600 hover:to-orange-600 transition-all duration-200 disabled:opacity-50 transform hover:scale-[1.02] shadow-lg font-semibold"
+              className="flex-1 bg-gradient-to-r from-yellow-500 to-orange-500 text-white py-3 rounded-xl hover:from-yellow-600 hover:to-orange-600 transition-colors duration-200 disabled:opacity-50 transform hover:scale-[1.02] shadow-lg font-semibold"
             >
               {loading ? (
                 <span className="flex items-center justify-center">
@@ -123,7 +134,7 @@ const EventTypeFormModal: React.FC<EventTypeFormModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl hover:bg-gray-200 transition-all duration-200 transform hover:scale-[1.02] font-semibold"
+              className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl hover:bg-gray-200 transition-colors duration-200 transform hover:scale-[1.02] font-semibold"
             >
               إلغاء
             </button>

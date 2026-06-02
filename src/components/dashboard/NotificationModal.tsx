@@ -88,8 +88,8 @@ const NotificationModal: React.FC<NotificationModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[99999999] flex items-center justify-center p-4 animate-fade-in">
-      <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl transform transition-all duration-300 scale-100 animate-slide-up relative z-[100000000] border border-gray-200">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[999999999] flex items-center justify-center p-4 animate-fade-in">
+      <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl transform transition-all duration-300 scale-100 animate-slide-up relative z-[1000000000] border border-gray-200">
         {/* Icon */}
         <div className="flex justify-center mb-6">
           <div className={`w-16 h-16 ${styles.iconBg} rounded-full flex items-center justify-center`}>

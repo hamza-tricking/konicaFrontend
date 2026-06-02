@@ -40,7 +40,7 @@
 }
 
 .react-datepicker__day:hover {
-  background: rgba(59, 130, 246, 0.3);
+  background: rgba(185, 28, 28, 0.3);
   color: white;
 }
 
@@ -63,17 +63,17 @@
 
 .react-datepicker__day--outside-month:hover {
   color: rgba(255, 255, 255, 0.6) !important;
-  background: rgba(59, 130, 246, 0.1) !important;
+  background: rgba(185, 28, 28, 0.1) !important;
 }
 
 .react-datepicker__day--selected {
-  background: #3b82f6;
+  background: #b91c1c;
   color: white;
   font-weight: 500;
 }
 
 .react-datepicker__day--selected:hover {
-  background: #2563eb;
+  background: #991b1b;
 }
 
 .react-datepicker__day-name {
@@ -104,14 +104,14 @@
   border-radius: 12px !important;
   font-size: 14px !important;
   transition: all 0.2s !important;
-  background: rgb(31, 41, 55) !important;
-  color: black !important;
+  background: #b91c1c !important; /* red-700 */
+  color: white !important;
 }
 
 .react-datepicker__input-container input:focus {
   outline: none !important;
-  border-color: #3b82f6 !important;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
+  border-color: #ef4444 !important; /* red-500 */
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1) !important;
 }
 
 .react-datepicker__input-container input::placeholder {
@@ -139,7 +139,7 @@
 }
 
 .custom-datepicker .react-datepicker__day:hover {
-  background: rgba(59, 130, 246, 0.3) !important;
+  background: rgba(185, 28, 28, 0.3) !important;
   transform: scale(1.05);
 }
 
@@ -160,7 +160,7 @@
 
 /* Better focus styles */
 .react-datepicker__day:focus {
-  outline: 2px solid #3b82f6 !important;
+  outline: 2px solid #b91c1c !important;
   outline-offset: 2px !important;
 }
 

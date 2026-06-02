@@ -82,7 +82,7 @@ export default function ContactSection({ isLoading = false }: ContactSectionProp
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                       </svg>
                     </div>
-                    <span className="text-white font-medium text-lg">info@konica.dz</span>
+                    <span className="text-white font-medium text-lg">konicavision@outlook.fr</span>
                   </div>
                   <div className="group/item flex items-center p-4 rounded-2xl bg-white/5 hover:bg-white/10 transition-all duration-300">
                     <div className="relative">

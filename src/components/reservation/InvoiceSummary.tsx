@@ -1,5 +1,10 @@
 'use client';
 
+import {
+  getReservationT,
+  type ReservationLang,
+} from './reservationTranslations';
+
 interface Invoice {
   packPrice: number;
   additionalItemsTotal: number;
@@ -8,45 +13,49 @@ interface Invoice {
 }
 
 interface InvoiceSummaryProps {
+  lang?: ReservationLang;
   invoice: Invoice;
   selectedPackName?: string;
 }
 
 export const InvoiceSummary: React.FC<InvoiceSummaryProps> = ({
+  lang = 'fr',
   invoice,
-  selectedPackName
+  selectedPackName,
 }) => {
+  const { invoice: t, currency } = getReservationT(lang);
+
   return (
     <div className="bg-gray-50 p-6 rounded-lg">
-      <h3 className="text-xl font-bold mb-4">ملخص الفاتورة</h3>
-      
+      <h3 className="text-xl font-bold mb-4">{t.title}</h3>
+
       <div className="space-y-3">
         {selectedPackName && (
           <div className="flex justify-between">
-            <span>الباقة المختارة:</span>
+            <span>{t.selectedPack}</span>
             <span className="font-semibold">{selectedPackName}</span>
           </div>
         )}
-        
+
         <div className="flex justify-between">
-          <span>سعر الباقة:</span>
-          <span className="font-semibold">{invoice.packPrice} دج</span>
+          <span>{t.packPrice}</span>
+          <span className="font-semibold">{invoice.packPrice} {currency}</span>
         </div>
-        
+
         <div className="flex justify-between">
-          <span>إجمالي الإضافات:</span>
-          <span className="font-semibold">{invoice.additionalItemsTotal} دج</span>
+          <span>{t.extrasTotal}</span>
+          <span className="font-semibold">{invoice.additionalItemsTotal} {currency}</span>
         </div>
-        
+
         <div className="flex justify-between">
-          <span>الخصم:</span>
-          <span className="font-semibold">{invoice.discount} دج</span>
+          <span>{t.discount}</span>
+          <span className="font-semibold">{invoice.discount} {currency}</span>
         </div>
-        
+
         <div className="border-t pt-3">
           <div className="flex justify-between text-lg font-bold">
-            <span>الإجمالي:</span>
-            <span className="text-blue-900">{invoice.totalPrice} دج</span>
+            <span>{t.total}</span>
+            <span className="text-red-700">{invoice.totalPrice} {currency}</span>
           </div>
         </div>
       </div>

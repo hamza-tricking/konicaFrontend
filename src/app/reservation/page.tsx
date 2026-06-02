@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Navbar from '@/components/Navbar';
+import Image from 'next/image';
 import { ProgressIndicator } from '@/components/reservation/ProgressIndicator';
 import { PeriodSelection } from '@/components/reservation/PeriodSelection';
 import { CustomerInfoForm } from '@/components/reservation/CustomerInfoForm';
@@ -12,6 +12,14 @@ import { TeamPreferenceSelection } from '@/components/reservation/TeamPreference
 import { AdditionalItems } from '@/components/reservation/AdditionalItems';
 import { InvoiceSummary } from '@/components/reservation/InvoiceSummary';
 import { OrderSuccessModal } from '@/components/reservation/OrderSuccessModal';
+import {
+  getReservationT,
+  type ReservationLang,
+} from '@/components/reservation/reservationTranslations';
+import {
+  translateAvailabilityMessage,
+  translateAvailabilityConflicts,
+} from '@/utils/availabilityMessages';
 
 interface Pack {
   _id: string;
@@ -47,6 +55,7 @@ interface AdditionalItem {
 
 export default function ReservationPage() {
   const router = useRouter();
+  const [currentLang, setCurrentLang] = useState<ReservationLang>('fr');
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -99,6 +108,24 @@ export default function ReservationPage() {
     discount: 0,
     totalPrice: 0
   });
+
+  useEffect(() => {
+    const savedLang = localStorage.getItem('lang') as ReservationLang;
+    if (savedLang) setCurrentLang(savedLang);
+
+    const handleSync = () => {
+      const lang = localStorage.getItem('lang') as ReservationLang;
+      if (lang) setCurrentLang(lang);
+    };
+
+    window.addEventListener('languageChange', handleSync);
+    return () => window.removeEventListener('languageChange', handleSync);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.lang = currentLang;
+  }, [currentLang]);
 
   useEffect(() => {
     loadPacks();
@@ -214,21 +241,25 @@ export default function ReservationPage() {
   };
 
   const checkAvailability = async () => {
+    const err = getReservationT(currentLang).errors;
+
     if (reservationType === 'single') {
       if (!selectedDate || !selectedPeriod) {
-        setAvailabilityResult({
+        const result = {
           available: false,
-          message: 'يرجى اختيار التاريخ والفترة أولاً'
-        });
-        return;
+          message: err.selectDatePeriodFirst,
+        };
+        setAvailabilityResult(result);
+        return result;
       }
     } else if (reservationType === 'multi_day') {
       if (!multiDayPeriods || multiDayPeriods.length === 0 || multiDayPeriods.some(p => !p.startDate || !p.endDate)) {
-        setAvailabilityResult({
+        const result = {
           available: false,
-          message: 'يرجى إدخال فترات متعددة صالحة'
-        });
-        return;
+          message: err.invalidMultiDay,
+        };
+        setAvailabilityResult(result);
+        return result;
       }
     }
 
@@ -240,81 +271,74 @@ export default function ReservationPage() {
       } else {
         url = `https://dmtart.pro/konica/api/orders/check-availability?reservationType=multi_day&multiDayPeriods=${encodeURIComponent(JSON.stringify(multiDayPeriods))}`;
       }
-      
+
       const response = await fetch(url);
       const data = await response.json();
-      setAvailabilityResult({
+      const apiMessage = data.success
+        ? data.message
+        : err.checkFailed;
+      const result = {
         available: data.success ? data.available : false,
-        message: data.success ? data.message : 'حدث خطأ أثناء التحقق',
-        conflicts: data.conflicts
-      });
-    } catch (error) {
-      setAvailabilityResult({
+        message: translateAvailabilityMessage(apiMessage, currentLang),
+        conflicts: translateAvailabilityConflicts(data.conflicts, currentLang),
+      };
+      setAvailabilityResult(result);
+      return result;
+    } catch {
+      const result = {
         available: false,
-        message: 'حدث خطأ أثناء التحقق من التوفر'
-      });
+        message: err.checkAvailabilityFailed,
+      };
+      setAvailabilityResult(result);
+      return result;
     } finally {
       setChecking(false);
     }
   };
 
   const handleNextStep = async () => {
-    // Clear previous step error
-    setStepErrors(prev => ({ ...prev, [currentStep]: '' }));
-    
-    // Debug current step data
-    console.log(`=== STEP ${currentStep} DEBUG ===`);
-    console.log('selectedDate:', selectedDate);
-    console.log('selectedPeriod:', selectedPeriod);
-    console.log('customerInfo:', customerInfo);
-    console.log('selectedTypes:', selectedTypes);
-    console.log('selectedPack:', selectedPack);
-    console.log('selectedTeam:', selectedTeam);
-    console.log('===========================');
-    
-    // Validate current step
+    setStepErrors((prev) => ({ ...prev, [currentStep]: '' }));
+
+    const err = getReservationT(currentLang).errors;
     let stepError = '';
-    
+
     if (currentStep === 1) {
       if (reservationType === 'single') {
         if (!selectedDate || !selectedPeriod) {
-          stepError = 'يرجى اختيار التاريخ والفترة';
+          stepError = err.selectDatePeriod;
         } else {
-          // Check availability before proceeding
-          await checkAvailability();
-          if (availabilityResult && !availabilityResult.available) {
-            stepError = availabilityResult.message;
+          const result = await checkAvailability();
+          if (result && !result.available) {
+            stepError = result.message;
           }
         }
       } else if (reservationType === 'multi_day') {
         if (!multiDayPeriods || multiDayPeriods.length === 0 || multiDayPeriods.some(p => !p.startDate || !p.endDate)) {
-          stepError = 'يرجى إدخال فترات متعددة صالحة';
+          stepError = err.invalidMultiDay;
         } else {
-          // Check availability before proceeding
-          await checkAvailability();
-          if (availabilityResult && !availabilityResult.available) {
-            stepError = availabilityResult.message;
+          const result = await checkAvailability();
+          if (result && !result.available) {
+            stepError = result.message;
           }
         }
       }
     } else if (currentStep === 2) {
       if (!customerInfo.name || !customerInfo.phone) {
-        stepError = 'يرجى ملء الاسم الكامل ورقم الهاتف';
+        stepError = err.namePhoneRequired;
       } else if (customerInfo.phone.length < 10) {
-        stepError = 'رقم الهاتف يجب أن يكون 10 أرقام على الأقل';
+        stepError = err.phoneMinLength;
       }
     } else if (currentStep === 3) {
       if (selectedTypes.length === 0) {
-        stepError = 'يرجى اختيار نوع التصوير';
+        stepError = err.selectPhotographyType;
       }
     } else if (currentStep === 4) {
-      console.log('Step 4 validation - selectedPack:', selectedPack);
       if (!selectedPack) {
-        stepError = 'يرجى اختيار الباقة';
+        stepError = err.selectPack;
       }
     } else if (currentStep === 5) {
       if (!selectedTeam) {
-        stepError = 'يرجى اختيار تفضيل الفريق';
+        stepError = err.selectTeam;
       }
     }
     
@@ -357,12 +381,12 @@ export default function ReservationPage() {
   };
 
   const handleSubmit = async () => {
-    setError(''); // Clear previous errors
+    const t = getReservationT(currentLang);
+    setError('');
     setLoading(true);
     try {
-      // Final validation before submission
       if (!selectedTypes[0]) {
-        setError('يرجى اختيار نوع التصوير قبل الإرسال');
+        setError(t.errors.selectTypeBeforeSubmit);
         setLoading(false);
         return;
       }
@@ -421,58 +445,95 @@ export default function ReservationPage() {
       if (response.ok) {
         setShowSuccessModal(true);
       } else {
-        setError(`حدث خطأ: ${responseData.message || 'حدث خطأ أثناء إرسال الطلب'}`);
+        const msg = responseData.message || t.errors.submitFailed;
+        setError(t.errors.submitError(translateAvailabilityMessage(msg, currentLang)));
       }
     } catch (error) {
       console.error('Error submitting reservation:', error);
-      setError('حدث خطأ أثناء إرسال طلب الحجز');
+      setError(t.errors.submitFailed);
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <div className="min-h-screen relative overflow-hidden">
-      {/* Animated gradient background */}
-      <div className="fixed inset-0 bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
-        {/* Animated orbs */}
-        <div className="absolute top-0 -left-4 w-72 h-72 bg-purple-500 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
-        <div className="absolute top-0 -right-4 w-72 h-72 bg-yellow-500 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
-        <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-500 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
-        <div className="absolute bottom-0 right-20 w-72 h-72 bg-blue-500 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-6000"></div>
-        
-        {/* Grid pattern overlay */}
-        <div 
-          className="absolute inset-0 opacity-10"
-          style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`
-          }}
-        />
-      </div>
-      
-      {/* Glass morphism overlay */}
-      <div className="fixed inset-0 bg-black/20 backdrop-blur-sm" />
-      
-      <div className="relative z-10 ">
-        <Navbar />
-        
-        <div className="container mx-auto px-4 py-8 mt-[6rem]">
-          <div className="max-w-4xl mx-auto">
-            <h1 className="text-5xl md:text-6xl font-bold text-center mb-12 animate-fade-in-up">
-              <span className="bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-                حجز جديد
-              </span>
-            </h1>
+  const t = getReservationT(currentLang);
 
-            {/* Progress Steps */}
-            <ProgressIndicator currentStep={currentStep} />
+  return (
+    <div className="bg-white" dir={currentLang === 'ar' ? 'rtl' : 'ltr'}>
+      {/* Header with Logo */}
+      <header className="relative pt-0 pb-6 px-4">
+        {/* Corner Graphics */}
+        <div className="absolute top-0 left-0 w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-[28rem] lg:h-[28rem] overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-full">
+            <div 
+              className="absolute top-0 left-0 w-full h-full bg-red-700"
+              style={{ clipPath: 'polygon(0 0, 100% 0, 0 100%)' }}
+            />
+            <div className="absolute top-0 left-0 w-full h-full bg-white p-1" style={{ clipPath: 'polygon(0 0, 100% 0, 0 100%)', zIndex: 99999 }}>
+              <Image
+                src="/konica home page/the top left2.jpg"
+                alt="Corner decoration"
+                fill
+                className="object-cover"
+                style={{ clipPath: 'polygon(0 0, 100% 0, 0 100%)' }}
+              />
+            </div>
+          </div>
+        </div>
+        
+        <div className="absolute top-0 right-0 w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-80 lg:h-80 overflow-hidden">
+          <div className="absolute top-0 right-0 w-full h-full">
+            <div 
+              className="absolute top-0 right-1 w-full h-full bg-red-700"
+              style={{ clipPath: 'circle(100% at 100% 0%)' }}
+            />
+            <div className="absolute top-0 right-0 w-full h-full bg-white p-1" style={{ clipPath: 'circle(100% at 100% 0%)', zIndex: 99999 }}>
+              <Image
+                src="/konica home page/the top right.jpg"
+                alt="Corner decoration"
+                fill
+                className="object-cover"
+                style={{ clipPath: 'circle(calc(100% - 4px) at 100% 0%)' }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Logo and Text */}
+        <div className="relative z-10 flex flex-col items-center px-4">
+          <Image
+            src="/logo2.png"
+            alt="KONICA VISION PRODUCTION"
+            width={200}
+            height={80}
+            className="h-16 w-auto object-contain mb-2 sm:h-20 sm:mb-3"
+          />
+          
+          <div className="flex items-center gap-2 sm:gap-4 mb-2">
+            <div className="w-16 sm:w-24 h-0.5 bg-red-700"></div>
+            <span className="text-red-700 font-bold tracking-wider text-xs sm:text-sm">PRODUCTION</span>
+            <div className="w-16 sm:w-24 h-0.5 bg-red-700"></div>
+          </div>
+          
+          <p className="text-xs text-gray-600 font-light tracking-wide hidden sm:block whitespace-pre-line" style={{ letterSpacing: '0.1em' }}>SOCIÉTÉ DE PRODUCTION{'\n'}ET DE DIFFUSION MÉDIATIQUE</p>
+        </div>
+      </header>
+
+      <main className="relative z-10 px-6 py-4 max-w-7xl mx-auto bg-white">
+        <div className="max-w-4xl mx-auto">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-center mb-8">
+            <span className="text-black">{t.pageTitleBlack}</span>{' '}
+            <span className="text-red-700">{t.pageTitleRed}</span>
+          </h1>
+
+            <ProgressIndicator currentStep={currentStep} lang={currentLang} />
 
             {/* Step Content */}
-            <div className="relative group">
-              <div className="absolute -inset-4 bg-gradient-to-br from-blue-500/15 via-purple-500/15 to-pink-500/15 rounded-3xl blur-xl opacity-0 group-hover:opacity-100 transition-all duration-700"></div>
-              <div className="relative bg-gradient-to-br from-white/15 via-white/10 to-white/5 backdrop-blur-2xl rounded-3xl border border-white/30 shadow-2xl p-8 hover:from-white/25 hover:via-white/15 hover:to-white/10 hover:shadow-4xl transition-all duration-700">
+            <div className="relative group mt-8">
+              <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 sm:p-8 relative z-10">
             {currentStep === 1 && (
               <PeriodSelection
+                lang={currentLang}
                 selectedDate={selectedDate}
                 selectedPeriod={selectedPeriod}
                 onDateChange={setSelectedDate}
@@ -490,6 +551,7 @@ export default function ReservationPage() {
 
             {currentStep === 2 && (
               <CustomerInfoForm
+                lang={currentLang}
                 customerInfo={customerInfo}
                 onInfoChange={setCustomerInfo}
                 error={stepErrors[2]}
@@ -498,6 +560,7 @@ export default function ReservationPage() {
 
             {currentStep === 3 && (
               <PhotographyTypeSelection
+                lang={currentLang}
                 photographyTypes={photographyTypes}
                 selectedTypes={selectedTypes}
                 onTypeToggle={(typeId) => {
@@ -511,6 +574,7 @@ export default function ReservationPage() {
 
             {currentStep === 4 && (
               <PackSelection
+                lang={currentLang}
                 packs={packs}
                 selectedPack={selectedPack}
                 onPackSelect={(packId) => {
@@ -522,6 +586,7 @@ export default function ReservationPage() {
 
             {currentStep === 5 && (
               <TeamPreferenceSelection
+                lang={currentLang}
                 selectedTeam={selectedTeam}
                 onTeamChange={setSelectedTeam}
               />
@@ -531,6 +596,7 @@ export default function ReservationPage() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 <div>
                   <AdditionalItems
+                    lang={currentLang}
                     additionalItems={additionalItems}
                     extraServices={extraServices}
                     onServiceToggle={handleServiceToggle}
@@ -544,6 +610,7 @@ export default function ReservationPage() {
                 </div>
                 <div>
                   <InvoiceSummary
+                    lang={currentLang}
                     invoice={invoice}
                     selectedPackName={packs.find(p => p._id === selectedPack)?.name}
                   />
@@ -553,6 +620,7 @@ export default function ReservationPage() {
 
             {/* Success Modal */}
             <OrderSuccessModal
+              lang={currentLang}
               isOpen={showSuccessModal}
               onClose={() => {
                 setShowSuccessModal(false);
@@ -590,31 +658,30 @@ export default function ReservationPage() {
                 disabled={currentStep === 1}
                 className="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                السابق
+                {t.nav.previous}
               </button>
               
               {currentStep === 6 ? (
                 <button
                   onClick={handleSubmit}
                   disabled={loading}
-                  className="px-6 py-3 bg-blue-900 text-white rounded-lg hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-6 py-3 bg-red-700 text-white rounded-lg hover:bg-red-800 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {loading ? 'جاري الإرسال...' : 'إرسال الحجز'}
+                  {loading ? t.nav.submitting : t.nav.submit}
                 </button>
               ) : (
                 <button
                   onClick={handleNextStep}
-                  className="px-6 py-3 bg-blue-900 text-white rounded-lg hover:bg-blue-800"
+                  className="px-6 py-3 bg-red-700 text-white rounded-lg hover:bg-red-800"
                 >
-                  التالي
+                  {t.nav.next}
                 </button>
               )}
             </div>
             </div>
           </div>
         </div>
-      </div>
+      </main>
     </div>
-  </div>
   );
 }

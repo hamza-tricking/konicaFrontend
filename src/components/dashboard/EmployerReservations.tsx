@@ -83,7 +83,7 @@ const EmployerReservations: React.FC<EmployerReservationsProps> = ({
 
   // Filter reservations by status
   const filteredReservations = reservations.filter(reservation => {
-    return filterStatus === 'all' || reservation.status === filterStatus;
+    return filterStatus === 'all' || reservation.status === filterStatus || (filterStatus === 'past' && new Date(reservation.date).setHours(0, 0, 0, 0) < new Date().setHours(0, 0, 0, 0));
   });
 
   const formatDate = (dateString: string) => {
@@ -135,6 +135,7 @@ const EmployerReservations: React.FC<EmployerReservationsProps> = ({
             className="px-4 py-2 bg-white/10 border border-white/20 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           >
             <option value="all" className="bg-gray-800">جميع الحالات</option>
+            <option value="past" className="bg-gray-800">الحجوزات الماضية</option>
             <option value="pending" className="bg-gray-800">في الانتظار</option>
             <option value="confirmed" className="bg-gray-800">مؤكد</option>
             <option value="completed" className="bg-gray-800">مكتمل</option>

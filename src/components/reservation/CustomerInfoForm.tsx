@@ -1,5 +1,10 @@
 'use client';
 
+import {
+  getReservationT,
+  type ReservationLang,
+} from './reservationTranslations';
+
 interface CustomerInfo {
   name: string;
   phone: string;
@@ -11,28 +16,31 @@ interface CustomerInfo {
 }
 
 interface CustomerInfoProps {
+  lang?: ReservationLang;
   customerInfo: CustomerInfo;
   onInfoChange: (info: CustomerInfo) => void;
   error?: string;
 }
 
 export const CustomerInfoForm: React.FC<CustomerInfoProps> = ({
+  lang = 'fr',
   customerInfo,
   onInfoChange,
-  error
+  error,
 }) => {
+  const t = getReservationT(lang).customer;
+
   const handleChange = (field: keyof CustomerInfo, value: string) => {
     onInfoChange({
       ...customerInfo,
-      [field]: value
+      [field]: value,
     });
   };
 
   return (
     <div>
-      <h2 className="text-2xl font-bold mb-6">معلومات العميل والزفاف</h2>
-      
-      {/* Error Message */}
+      <h2 className="text-2xl font-bold mb-6">{t.title}</h2>
+
       {error && (
         <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl">
           <div className="flex items-center">
@@ -43,96 +51,98 @@ export const CustomerInfoForm: React.FC<CustomerInfoProps> = ({
           </div>
         </div>
       )}
-      
-      {/* Customer Information */}
+
       <div className="mb-8">
-        <h3 className="text-lg font-semibold mb-4">معلومات العميل</h3>
+        <h3 className="text-lg font-semibold mb-4">{t.customerSection}</h3>
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-2">الاسم الكامل</label>
+            <label className="block text-sm font-medium mb-2">{t.fullName}</label>
             <input
               type="text"
               value={customerInfo.name}
               onChange={(e) => handleChange('name', e.target.value)}
-              className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
-              placeholder="أدخل اسمك الكامل"
+              className="w-full p-3 bg-red-700 text-white border border-red-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 placeholder-white/60"
+              placeholder={t.fullNamePlaceholder}
               required
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-2">رقم الهاتف</label>
+            <label className="block text-sm font-medium mb-2">{t.phone}</label>
             <input
               type="tel"
               value={customerInfo.phone}
               onChange={(e) => handleChange('phone', e.target.value)}
-              className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
-              placeholder="أدخل رقم هاتفك"
+              className="w-full p-3 bg-red-700 text-white border border-red-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 placeholder-white/60"
+              placeholder={t.phonePlaceholder}
               required
             />
           </div>
           <div>
             <label className="block text-sm font-medium mb-2">
-              البريد الإلكتروني <span className="text-gray-500 text-xs">(اختياري)</span>
+              {t.email}{' '}
+              <span className="text-gray-500 text-xs">{t.optional}</span>
             </label>
             <input
               type="email"
               value={customerInfo.email}
               onChange={(e) => handleChange('email', e.target.value)}
-              className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
-              placeholder="أدخل بريدك الإلكتروني"
+              className="w-full p-3 bg-red-700 text-white border border-red-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 placeholder-white/60"
+              placeholder={t.emailPlaceholder}
             />
           </div>
         </div>
       </div>
 
-      {/* Wedding Information */}
       <div>
-        <h3 className="text-lg font-semibold mb-4">معلومات الزفاف</h3>
+        <h3 className="text-lg font-semibold mb-4">{t.weddingSection}</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium mb-2">الموقع</label>
+            <label className="block text-sm font-medium mb-2">{t.location}</label>
             <input
               type="text"
               value={customerInfo.location || ''}
               onChange={(e) => handleChange('location', e.target.value)}
-              className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
-              placeholder="أدخل الموقع"
+              className="w-full p-3 bg-red-700 text-white border border-red-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 placeholder-white/60"
+              placeholder={t.locationPlaceholder}
             />
           </div>
           <div>
             <label className="block text-sm font-medium mb-2">
-              اسم الزوج <span className="text-gray-500 text-xs">(اختياري)</span>
+              {t.groomName}{' '}
+              <span className="text-gray-500 text-xs">{t.optional}</span>
             </label>
             <input
               type="text"
               value={customerInfo.groomName || ''}
               onChange={(e) => handleChange('groomName', e.target.value)}
-              className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
-              placeholder="أدخل اسم الزوج"
+              className="w-full p-3 bg-red-700 text-white border border-red-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 placeholder-white/60"
+              placeholder={t.groomPlaceholder}
             />
           </div>
           <div>
             <label className="block text-sm font-medium mb-2">
-              اسم العروس <span className="text-gray-500 text-xs">(اختياري)</span>
+              {t.brideName}{' '}
+              <span className="text-gray-500 text-xs">{t.optional}</span>
             </label>
             <input
               type="text"
               value={customerInfo.brideName || ''}
               onChange={(e) => handleChange('brideName', e.target.value)}
-              className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
-              placeholder="أدخل اسم العروس"
+              className="w-full p-3 bg-red-700 text-white border border-red-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 placeholder-white/60"
+              placeholder={t.bridePlaceholder}
             />
           </div>
           <div>
             <label className="block text-sm font-medium mb-2">
-              قاعة الحفلات <span className="text-gray-500 text-xs">(اختياري)</span>
+              {t.hallName}{' '}
+              <span className="text-gray-500 text-xs">{t.optional}</span>
             </label>
             <input
               type="text"
               value={customerInfo.hallName || ''}
               onChange={(e) => handleChange('hallName', e.target.value)}
-              className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
-              placeholder="أدخل اسم قاعة الحفلات"
+              className="w-full p-3 bg-red-700 text-white border border-red-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 placeholder-white/60"
+              placeholder={t.hallPlaceholder}
             />
           </div>
         </div>

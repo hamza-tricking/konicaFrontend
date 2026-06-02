@@ -6,7 +6,6 @@ import { ContractOptions } from '@/components/dashboard/ContractModal';
 const formatFrenchText = (text: string): string => {
   if (!text) return text;
   
-  // Replace common Arabic words with French equivalents
   const replacements: { [key: string]: string } = {
     'زفاف': 'Mariage',
     'تصوير': 'Photographie',
@@ -32,7 +31,6 @@ const formatFrenchText = (text: string): string => {
     cleaned = cleaned.replace(new RegExp(arabic, 'g'), replacements[arabic]);
   });
   
-  // Remove any remaining Arabic characters but preserve parentheses and other symbols
   cleaned = cleaned.replace(/[\u0600-\u06FF]/g, '');
   
   return cleaned.trim() || text;
@@ -81,7 +79,6 @@ export const generateHTMLContractPDF = async (
   options: ContractOptions
 ): Promise<void> => {
   try {
-    // Create a hidden container for the contract HTML
     const container = document.createElement('div');
     container.style.position = 'fixed';
     container.style.left = '-9999px';
@@ -91,7 +88,7 @@ export const generateHTMLContractPDF = async (
     container.style.padding = '0';
     container.style.backgroundColor = 'white';
     container.style.fontFamily = 'Segoe UI, Tahoma, Geneva, Verdana, sans-serif';
-    container.style.fontSize = '16px';
+    container.style.fontSize = '16px'; // Increased base font size to make text bigger
     container.style.fontWeight = 'bold';
     container.style.color = '#1a1a1a';
     container.style.boxSizing = 'border-box';
@@ -99,48 +96,44 @@ export const generateHTMLContractPDF = async (
     container.style.flexDirection = 'column';
     document.body.appendChild(container);
 
-    const contractDate = new Date().toLocaleDateString('en-US');
-    const contractNumber = Date.now();
-
-    // Build HTML content with new layout
+    // Build HTML content
     let htmlContent = `
-      <div dir="ltr" style="position: relative; height: 100%; width: 100%;">
-      <!-- Top Image Section (15% height) -->
+      <div dir="ltr" style="position: relative; height: 100%; width: 100%; box-sizing: border-box;">
       <div style="height: 15%; width: 100%; overflow: hidden; position: relative;">
-        <img src="/top.jpeg" alt="Header" style="width: 100%; height: 100%; object-fit: cover;" />
+        <img src="/Group 463.png" alt="Header" style="width: 100%; height: 100%; object-fit: cover;" />
       </div>
       
-      <!-- Center Content Section (70% height) -->
-      <div style="height: 70%; width: 100%; padding: 15px; overflow-y: auto; background: white; display: flex; flex-direction: column;">
+      <div style="height: 70%; width: 100%; padding: 25px 30px; background: white; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box;">
+        
+        <div style="display: flex; flex-direction: column; gap: 10px; width: 100%;">
     `;
 
     // Customer Information Section
     if (options.includeCustomerInfo) {
       htmlContent += `
-        <div style="padding: 0 20px;">
-          <div style="height: 2px; background-color: #960018; margin: 8px 0;"></div>
-          <h3 style="font-size: 14px; letter-spacing: 1px; border-bottom: 1px solid #ddd; padding-bottom: 5px; color: #960018; text-transform: uppercase;">INFORMATIONS CLIENT</h3>
-          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-top: 10px;">
+        <div style="width: 100%;">
+          <div style="height: 2px; background-color: #960018; margin-bottom: 8px;"></div>
+          <h3 style="font-size: 15px; letter-spacing: 0.5px; border-bottom: 1px solid #ddd; padding-bottom: 2px; margin: 0 0 6px 0; color: #960018; text-transform: uppercase;">INFORMATIONS CLIENT</h3>
+          <div style="display: grid; grid-template-columns: 1.1fr 1fr 0.9fr; gap: 8px; font-size: 14px; line-height: 1.3;">
             <div>
-              <p><strong>Nom du client:</strong> ${reservationData.customerName}</p>
-              <p><strong>Phone:</strong> ${reservationData.customerPhone}</p>
-              <p><strong>Email:</strong> ${reservationData.customerEmail || 'N/A'}</p>
+              <p style="margin: 3px 0;"><strong>Nom de client:</strong> ${reservationData.customerName}</p>
+              <p style="margin: 3px 0;"><strong>Phone:</strong> ${reservationData.customerPhone}</p>
+              <p style="margin: 3px 0;"><strong>Email:</strong> ${reservationData.customerEmail || 'N/A'}</p>
             </div>
             <div>
-              <p><strong>Nom du marié:</strong> ${reservationData.groomName || '...'}</p>
-              <p><strong>Nom de la mariée:</strong> ${reservationData.brideName || '...'}</p>
-              <p><strong>Salle de réception:</strong> ${reservationData.hallName || '...'}</p>
+              <p style="margin: 3px 0;"><strong>Nom du marié:</strong> ${reservationData.groomName || '...'}</p>
+              <p style="margin: 3px 0;"><strong>Nom de la mariée:</strong> ${reservationData.brideName || '...'}</p>
+              <p style="margin: 3px 0;"><strong>Salle des fêtes:</strong> ${reservationData.hallName || '...'}</p>
             </div>
             <div>
-              <p><strong>Lieu:</strong> ${reservationData.location || '...'}</p>
+              <p style="margin: 3px 0;"><strong>Lieu:</strong> ${reservationData.location || '...'}</p>
               ${reservationData.reservationType === 'multi_day' && reservationData.multiDayPeriods ? 
-                `<p><strong>Type:</strong> Multi-jours</p>
-                 <p><strong>Périodes:</strong></p>
-                 <div style="font-size: 9px;">${reservationData.multiDayPeriods.map((period, index) => 
-                   `${new Date(period.startDate).toLocaleDateString('fr-FR')} - ${new Date(period.endDate).toLocaleDateString('fr-FR')} (${period.startPeriod === 'morning' ? 'Matin' : 'Soir'} - ${period.endPeriod === 'morning' ? 'Matin' : 'Soir'})${period.description ? ' - ' + period.description : ''}`
+                `<p style="margin: 3px 0;"><strong>Type:</strong> Multi-jours</p>
+                 <div style="font-size: 12px; line-height: 1.4; max-height: 50px; overflow: hidden;">${reservationData.multiDayPeriods.map((period) => 
+                   `${new Date(period.startDate).toLocaleDateString('fr-FR')} - ${new Date(period.endDate).toLocaleDateString('fr-FR')} (${period.startPeriod === 'morning' ? 'Matin' : 'Soir'})${period.description ? ' - ' + period.description : ''}`
                  ).join('<br>')}</div>` : 
-                `<p><strong>La Date:</strong> ${reservationData.date || '...'}</p>
-                 <p><strong>Période:</strong> ${reservationData.period === 'morning' ? 'Matin' : reservationData.period === 'evening' ? 'Soir' : '...'}</p>`
+                `<p style="margin: 3px 0;"><strong>La Date:</strong> ${reservationData.date ? reservationData.date.split('T')[0] : '...'}</p>
+                 <p style="margin: 3px 0;"><strong>Période:</strong> ${reservationData.period === 'morning' ? 'Matin' : reservationData.period === 'evening' ? 'Soir' : '...'}</p>`
               }
             </div>
           </div>
@@ -151,20 +144,20 @@ export const generateHTMLContractPDF = async (
     // Package Details Section
     if (options.includePackageDetails && reservationData.pack) {
       htmlContent += `
-        <div style="padding: 0 20px; margin-top: 10px;">
-          <h3 style="font-size: 14px; letter-spacing: 1px; border-bottom: 1px solid #ddd; padding-bottom: 5px; color: #960018; text-transform: uppercase;">DETAILS DU FORFAIT</h3>
-          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-top: 10px;">
+        <div style="width: 100%;">
+          <h3 style="font-size: 15px; letter-spacing: 0.5px; border-bottom: 1px solid #ddd; padding-bottom: 2px; margin: 0 0 6px 0; color: #960018; text-transform: uppercase;">DETAILS DE FORFAIT</h3>
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; font-size: 14px; line-height: 1.3;">
             <div>
-              <p><strong>Pack:</strong></p>
-              <p>${reservationData.pack.name}</p>
+              <p style="margin: 4px 0;"><strong>Pack:</strong></p>
+              <p style="margin: 4px 0; color: #333;">${reservationData.pack.name}</p>
             </div>
             <div>
-              <p><strong>Type Photo:</strong></p>
-              <p>${formatFrenchText(reservationData.typePhotographie?.name || 'N/A')}</p>
+              <p style="margin: 4px 0;"><strong>Type Photo:</strong></p>
+              <p style="margin: 4px 0; color: #333;">${formatFrenchText(reservationData.typePhotographie?.name || 'N/A')}</p>
             </div>
             <div>
-              <p><strong>Équipe:</strong></p>
-              <p>
+              <p style="margin: 4px 0;"><strong>Équipe:</strong></p>
+              <p style="margin: 4px 0; color: #333;">
                 ${reservationData.teamPreference === 'females' ? 'Féminine' :
                   reservationData.teamPreference === 'males' ? 'Masculine' :
                   reservationData.teamPreference === 'any' ? 'Peu importe' : reservationData.teamPreference}
@@ -177,65 +170,47 @@ export const generateHTMLContractPDF = async (
 
     // Additional Services Section
     if (options.includePackageDetails && reservationData.additionalItems && reservationData.additionalItems.length > 0) {
+      const servicesList = reservationData.additionalItems
+        .map((item: any) => `${item.name}${item.quantity > 1 ? ` (x${item.quantity})` : ''}`)
+        .join(', ');
       htmlContent += `
-        <div style="padding: 0 20px; margin-top: 10px;">
-          <h3 style="font-size: 14px; letter-spacing: 1px; border-bottom: 1px solid #ddd; padding-bottom: 5px; color: #960018; text-transform: uppercase;">SERVICES ADDITIONNELS</h3>
-          <div style="margin-top: 10px;">
-            ${reservationData.additionalItems.map((item: any) => `
-              <div style="margin: 5px 0; font-size: 10px; display: flex; justify-content: space-between;">
-                <span><strong>${item.name}</strong> ${item.quantity > 1 ? `(x${item.quantity})` : ''}</span>
-                <span>${item.price * item.quantity} DA</span>
-              </div>
-            `).join('')}
-            <div style="margin-top: 10px; padding-top: 5px; border-top: 1px solid #ddd; font-size: 10px; font-weight: bold; display: flex; justify-content: space-between;">
-              <span>Total Services Additionnels:</span>
-              <span>${reservationData.additionalItems.reduce((total: number, item: any) => total + (item.price * item.quantity), 0)} DA</span>
-            </div>
-          </div>
+        <div style="width: 100%;">
+          <h3 style="font-size: 15px; letter-spacing: 0.5px; border-bottom: 1px solid #ddd; padding-bottom: 2px; margin: 0 0 6px 0; color: #960018; text-transform: uppercase;">SERVICES ADDITIONNELS</h3>
+          <p style="font-size: 14px; line-height: 1.3; margin: 0; color: #333;">${servicesList}</p>
         </div>
       `;
     }
 
-    // Pricing Details Section
-    if (options.includePricing) {
+    // Combined Pricing & Payment Schedule Section
+    if (options.includePricing || options.includePaymentSchedule) {
       htmlContent += `
-        <div style="padding: 0 20px; margin-top: 10px;">
-          <h3 style="font-size: 16px; letter-spacing: 1px; border-bottom: 1px solid #ddd; padding-bottom: 5px; color: #960018; text-transform: uppercase;">TARIFICATION</h3>
-          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-top: 10px;">
+        <div style="width: 100%;">
+          <div style="height: 2px; background-color: #960018; margin-bottom: 8px;"></div>
+          <h3 style="font-size: 15px; letter-spacing: 0.5px; border-bottom: 1px solid #ddd; padding-bottom: 2px; margin: 0 0 6px 0; color: #960018; text-transform: uppercase;">TARIFICATION & PAIEMENT</h3>
+          <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; font-size: 14px; line-height: 1.2;">
             <div>
-              <p><strong>Prix Pack:</strong></p>
-              <p>${reservationData.invoice.packPrice} DA</p>
+              <p style="margin: 4px 0; color: #555;"><strong>Prix Pack:</strong></p>
+              <p style="margin: 4px 0; color: #1a1a1a;">${reservationData.invoice.packPrice} DA</p>
             </div>
             <div>
-              <p><strong>Charges Sup:</strong></p>
-              <p>${reservationData.invoice.additionalCharges} DA</p>
+              <p style="margin: 4px 0; color: #555;"><strong>Charges Sup:</strong></p>
+              <p style="margin: 4px 0; color: #1a1a1a;">${reservationData.invoice.additionalCharges} DA</p>
             </div>
             <div>
-              <p><strong>Remise:</strong></p>
-              <p>${reservationData.invoice.discount} DA</p>
+              <p style="margin: 4px 0; color: #555;"><strong>Remise:</strong></p>
+              <p style="margin: 4px 0; color: #1a1a1a;">${reservationData.invoice.discount} DA</p>
             </div>
             <div>
-              <p><strong>Total:</strong></p>
-              <p style="color: #960018; font-size: 18px;">${reservationData.invoice.totalPrice} DA</p>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    // Payment Schedule Section
-    if (options.includePaymentSchedule) {
-      htmlContent += `
-        <div style="padding: 0 20px; margin-top: 10px;">
-          <h3 style="font-size: 16px; letter-spacing: 1px; border-bottom: 1px solid #ddd; padding-bottom: 5px; color: #960018; text-transform: uppercase;">CALENDRIER DE PAIEMENT</h3>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 10px;">
-            <div>
-              <p><strong>Montant Payé:</strong></p>
-              <p style="color: #28a745;">${reservationData.invoice.paidAmount} DA</p>
+              <p style="margin: 4px 0; color: #960018;"><strong>Total:</strong></p>
+              <p style="margin: 4px 0; color: #960018; font-size: 15px; font-weight: bold;">${reservationData.invoice.totalPrice} DA</p>
             </div>
             <div>
-              <p><strong>Montant Restant:</strong></p>
-              <p style="color: #dc3545;">${reservationData.invoice.remainingAmount} DA</p>
+              <p style="margin: 4px 0; color: #28a745;"><strong> Payé:</strong></p>
+              <p style="margin: 4px 0; color: #28a745; font-size: 15px; font-weight: bold;">${reservationData.invoice.paidAmount} DA</p>
+            </div>
+            <div>
+              <p style="margin: 4px 0; color: #dc3545;"><strong> Le reste :</strong></p>
+              <p style="margin: 4px 0; color: #dc3545; font-size: 15px; font-weight: bold;">${reservationData.invoice.totalPrice - reservationData.invoice.paidAmount} DA</p>
             </div>
           </div>
         </div>
@@ -245,79 +220,56 @@ export const generateHTMLContractPDF = async (
     // Terms and Conditions Section
     if (options.includeTerms) {
       htmlContent += `
-        <div style="padding: 0 20px; margin-top: 10px;">
-          <h3 style="font-size: 16px; letter-spacing: 1px; border-bottom: 1px solid #ddd; padding-bottom: 5px; color: #960018; text-transform: uppercase;">CONDITIONS GENERALES</h3>
-          <div style="margin-top: 10px;">
-            <div style="margin: 5px 0; font-size: 14px;">
-              Le client a le droit d'annuler la réservation 48 heures avant la signature du contrat.
-            </div>
-            <div style="margin: 5px 0; font-size: 14px;">
-              Le paiement n'est pas remboursable sauf en cas de décès (moitié du montant).
-            </div>
-            <div style="margin: 5px 0; font-size: 14px;">
-              Le montant complet doit être payé au bureau.
-            </div>
-            <div style="margin: 5px 0; font-size: 14px;">
-              50% à la réservation et 50% le jour du mariage.
-            </div>
-            <div style="margin: 5px 0; font-size: 14px;">
-              Réception des albums et fichiers immédiatement dans 25 jours.
-            </div>
-            <div style="margin: 5px 0; font-size: 14px;">
-              Note: Pour le service express, 5000 DA supplémentaires peuvent être ajoutés.
-            </div>
+        <div style="width: 100%;">
+          <h3 style="font-size: 15px; letter-spacing: 0.5px; border-bottom: 1px solid #ddd; padding-bottom: 2px; margin: 0 0 6px 0; color: #960018; text-transform: uppercase;">CONDITIONS GENERALES</h3>
+          <div style="font-size: 13.5px; line-height: 1.7; color: #222;">
+            <div style="margin: 4px 0;">• Le client a le droit d'annuler la réservation 48 heures avant la signature du contrat.</div>
+            <div style="margin: 4px 0;">• Le versement n’est pas remboursable sauf en cas de décès (moitié du montant).</div>
+            <div style="margin: 4px 0;">• Le montant complet doit être payé au bureau.</div>
+            <div style="margin: 4px 0;">• 50% à la réservation et 50% le jour du mariage.</div>
+            <div style="margin: 4px 0;">• Réception des albums et fichiers dans 25 jours.</div>
+            <div style="margin: 4px 0; font-style: italic; color: #666;">Note: Pour le service express, 5000 DA supplémentaires peuvent être ajoutés.</div>
           </div>
         </div>
       `;
     }
 
-    
     // Additional Notes Section
     if (options.includeNotes && reservationData.notes) {
       htmlContent += `
-        <div style="padding: 0 20px; margin-top: 10px;">
-          <h3 style="font-size: 14px; letter-spacing: 1px; border-bottom: 1px solid #ddd; padding-bottom: 5px; color: #960018; text-transform: uppercase;">NOTES SUPPLEMENTAIRES</h3>
-          <div style="margin-top: 10px; font-size: 10px;">
-            <p>${formatFrenchText(reservationData.notes)}</p>
+        <div style="width: 100%;">
+          <h3 style="font-size: 15px; letter-spacing: 0.5px; border-bottom: 1px solid #ddd; padding-bottom: 2px; margin: 0 0 6px 0; color: #960018; text-transform: uppercase;">NOTES SUPPLEMENTAIRES</h3>
+          <div style="font-size: 13.5px; line-height: 1.3; color: #444;">
+            <p style="margin: 0;">${formatFrenchText(reservationData.notes)}</p>
           </div>
         </div>
       `;
     }
 
-    // Signature Section - Only QR Code
-    htmlContent += `
-      <div style="margin-top: 10px; display: flex; justify-content: center;">
-        <div style="text-align: center;">
-          <img src="/qr.jpeg" alt="QR Code" style="width: 100px; height: 100px;" />
-          <div style="font-size: 12px; margin-top: 4px;">Scannez pour les photos</div>
-        </div>
-      </div>
-    `;
+    // End of upper items wrapper
+    htmlContent += `</div>`;
+
 
     // Close center content section
     htmlContent += `
       </div>
       
-      <!-- Bottom Image Section (15% height - Fixed at bottom) -->
       <div style="position: absolute; bottom: 0; left: 0; height: 15%; width: 100%; overflow: hidden;">
-        <img src="/bottom.jpeg" alt="Footer" style="width: 100%; height: 100%; object-fit: cover;" />
+        <img src="/Group 462.png" alt="Footer" style="width: 100%; height: 100%; object-fit: cover;" />
       </div>
       </div>
     `;
 
-    // Set the HTML content
     container.innerHTML = htmlContent;
 
-    // Convert HTML to canvas
     const canvas = await html2canvas(container, {
-      scale: 2, // Higher quality
+      scale: 2, 
       useCORS: true,
       logging: false,
-      width: 794, // A4 width in pixels at 96 DPI
-      height: 1123 // A4 height in pixels at 96 DPI
+      width: 794, 
+      height: 1123 
     });
 
-    // Convert canvas to PDF
     const imgData = canvas.toDataURL('image/png');
     const pdf = new jsPDF({
       orientation: 'portrait',
@@ -336,11 +288,9 @@ export const generateHTMLContractPDF = async (
       heightLeft -= imgHeight;
     }
 
-    // Save the PDF
     const fileName = `contract_${reservationData.customerName.replace(/\s+/g, '_')}_${Date.now()}.pdf`;
     pdf.save(fileName);
 
-    // Clean up
     document.body.removeChild(container);
 
   } catch (error) {

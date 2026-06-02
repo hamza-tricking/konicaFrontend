@@ -407,7 +407,7 @@ export const OrdersManagement: React.FC<OrdersManagementProps> = ({ onNotificati
             <div className="flex justify-between items-start mb-4">
               <div>
                 <h3 className="text-lg font-semibold text-white">{order.customerName}</h3>
-                <p className="text-sm text-gray-400">{order.customerPhone}</p>
+                <a href={`tel:${order.customerPhone}`} className="text-sm text-blue-400 hover:text-blue-300 transition-colors underline underline-offset-2 decoration-blue-400/30">{order.customerPhone}</a>
                 {order.customerEmail && (
                   <p className="text-sm text-gray-400">{order.customerEmail}</p>
                 )}

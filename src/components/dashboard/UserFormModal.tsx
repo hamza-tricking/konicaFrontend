@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { processImageUrl } from '@/utils/imageUtils';
 
 interface UserFormModalProps {
   show: boolean;
@@ -37,7 +39,29 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    await onSubmit(formData);
+    
+    // Get the latest form data from the event
+    const form = e.target as HTMLFormElement;
+    const formFormData = new FormData(form);
+    
+    const username = formFormData.get('username') as string || formData.username;
+    const password = formFormData.get('password') as string || formData.password;
+    const role = formFormData.get('role') as string || formData.role;
+    const fullName = formFormData.get('fullName') as string || formData.fullName;
+    const profilePhoto = formFormData.get('profilePhoto') as string || formData.profilePhoto;
+    
+    // Process image URL before submitting
+    const processedData = {
+      username,
+      password,
+      role,
+      fullName,
+      profilePhoto: profilePhoto ? processImageUrl(profilePhoto) : null
+    };
+    
+    console.log('Sending user data:', processedData);
+    
+    await onSubmit(processedData);
     setFormData(initialData); // Reset form
   };
 
@@ -48,11 +72,22 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
     }));
   };
 
+  useEffect(() => {
+    if (show) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [show]);
+
   if (!show) return null;
 
-  return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-[99999999] flex items-center justify-center p-4 animate-fade-in">
-      <div className="bg-white rounded-3xl p-8 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl transform transition-all duration-300 scale-100 animate-slide-up relative z-[100000000] border border-gray-200">
+  const modalContent = (
+    <div className="fixed inset-0 bg-black/20 backdrop-blur-[0.1rem] z-[999999] flex items-center justify-center p-4 animate-fade-in">
+      <div className="bg-white rounded-3xl p-8 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl transform transition-all duration-300 scale-100 animate-slide-up relative border border-gray-200">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 sm:mb-6 gap-4">
           <h3 className="text-lg sm:text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
             {isEdit ? 'تعديل المستخدم' : 'إضافة مستخدم جديد'}
@@ -80,6 +115,7 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
               </div>
               <input
                 type="text"
+                name="username"
                 required
                 value={formData.username}
                 onChange={(e) => handleChange('username', e.target.value)}
@@ -101,6 +137,7 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
               </div>
               <input
                 type="password"
+                name="password"
                 required={!isEdit}
                 value={formData.password}
                 onChange={(e) => handleChange('password', e.target.value)}
@@ -121,6 +158,7 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
                 </svg>
               </div>
               <select
+                name="role"
                 required
                 value={formData.role}
                 onChange={(e) => handleChange('role', e.target.value)}
@@ -146,6 +184,7 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
               </div>
               <input
                 type="text"
+                name="fullName"
                 value={formData.fullName}
                 onChange={(e) => handleChange('fullName', e.target.value)}
                 className="w-full pr-10 pl-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white"
@@ -166,6 +205,7 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
               </div>
               <input
                 type="url"
+                name="profilePhoto"
                 value={formData.profilePhoto}
                 onChange={(e) => handleChange('profilePhoto', e.target.value)}
                 className="w-full pr-10 pl-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white"
@@ -204,6 +244,7 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
       </div>
     </div>
   );
+  return createPortal(modalContent, document.body);
 };
 
 export default UserFormModal;

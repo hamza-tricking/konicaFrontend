@@ -73,12 +73,12 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
         return reservation.multiDayPeriods.some((period: any) => {
           const startDate = new Date(period.startDate);
           const endDate = new Date(period.endDate);
-          
+
           // Use UTC comparison for consistent date matching
           const checkDateUTC = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
           const startUTC = Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
           const endUTC = Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-          
+
           // Check if the date is within the multi-day period range
           if (checkDateUTC >= startUTC && checkDateUTC <= endUTC) {
             return true; // Date is within range, include this reservation
@@ -86,19 +86,19 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
           return false;
         });
       }
-      
+
       // Handle single-day reservations using UTC
       if (reservation.date) {
         const reservationDate = new Date(reservation.date);
         const reservationUTC = Date.UTC(reservationDate.getFullYear(), reservationDate.getMonth(), reservationDate.getDate());
         const checkUTC = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-        
+
         return checkUTC === reservationUTC;
       }
-      
+
       return false;
     });
-    
+
     return dayReservations;
   };
 
@@ -106,18 +106,18 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
     const dayReservations = reservations.filter(reservation => {
       // Skip cancelled reservations
       if (reservation.status === 'cancelled') return false;
-      
+
       // Handle multi-day reservations
       if (reservation.reservationType === 'multi_day' && reservation.multiDayPeriods) {
         return reservation.multiDayPeriods.some((period: any) => {
           const startDate = new Date(period.startDate);
           const endDate = new Date(period.endDate);
-          
+
           // Use UTC comparison for consistent date matching
           const checkDateUTC = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
           const startUTC = Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
           const endUTC = Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-          
+
           // Check if the date is within the multi-day period range
           if (checkDateUTC >= startUTC && checkDateUTC <= endUTC) {
             return true; // Date is within range, include this reservation
@@ -125,41 +125,41 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
           return false;
         });
       }
-      
+
       // Handle single-day reservations using UTC
       if (reservation.date) {
         const reservationDate = new Date(reservation.date);
         const reservationUTC = Date.UTC(reservationDate.getFullYear(), reservationDate.getMonth(), reservationDate.getDate());
         const checkUTC = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-        
+
         return checkUTC === reservationUTC;
       }
-      
+
       return false;
     });
-    
+
     return dayReservations;
   };
 
   const getReservedPeriodsForDate = (date: Date) => {
     const reservedPeriods = new Set<string>();
-    
+
     reservations.forEach(reservation => {
       // Skip cancelled reservations
       if (reservation.status === 'cancelled') return;
-      
+
       // Handle multi-day reservations
       if (reservation.reservationType === 'multi_day' && reservation.multiDayPeriods) {
         reservation.multiDayPeriods.forEach((period: any) => {
           // Use UTC dates to avoid timezone issues
           const startDate = new Date(period.startDate);
           const endDate = new Date(period.endDate);
-          
+
           // Create UTC date components for consistent comparison
           const checkDateUTC = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
           const startUTC = Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
           const endUTC = Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-          
+
           // Check if the date is within the multi-day period range (using UTC)
           if (checkDateUTC >= startUTC && checkDateUTC <= endUTC) {
             // Determine which periods are reserved based on the date position
@@ -195,13 +195,13 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
         const reservationDate = new Date(reservation.date);
         const reservationUTC = Date.UTC(reservationDate.getFullYear(), reservationDate.getMonth(), reservationDate.getDate());
         const checkUTC = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-        
+
         if (checkUTC === reservationUTC) {
           reservedPeriods.add(reservation.period);
         }
       }
     });
-    
+
     return Array.from(reservedPeriods);
   };
 
@@ -249,7 +249,7 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
   const getDayReservationStatus = (date: Date) => {
     const dayReservations = getReservationsForDate(date);
     const activeReservations = getActiveReservationsForDate(date);
-    
+
     if (activeReservations.length === 0) {
       return 'empty';
     } else if (activeReservations.length >= 2) {
@@ -283,29 +283,29 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
     const lastDay = new Date(year, month + 1, 0);
     const startDate = new Date(firstDay);
     startDate.setDate(startDate.getDate() - firstDay.getDay());
-    
+
     const days = [];
     const current = new Date(startDate);
-    
+
     for (let i = 0; i < 42; i++) {
       days.push(new Date(current));
       current.setDate(current.getDate() + 1);
     }
-    
+
     return days;
   };
 
   const getMonthDateRange = () => {
-    const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    const months = ['جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان', 'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
     const month = months[currentMonth.getMonth()];
     const year = currentMonth.getFullYear();
-    
+
     return `${month} ${year}`;
   };
   const formatDate = (date: Date) => {
     const days = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-    const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-    
+    const months = ['جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان', 'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
     return {
       dayName: days[date.getDay()],
       dayNumber: date.getDate(),
@@ -380,7 +380,7 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
           const dayReservations = getReservationsForDate(date);
           const activeReservations = getActiveReservationsForDate(date);
           const dayStatus = getDayReservationStatus(date);
-          
+
           return (
             <div
               key={index}
@@ -394,10 +394,9 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
               onClick={() => isCurrentMonth && activeReservations.length < 2 && onDateClick && onDateClick(date)}
             >
               <div className="text-center mb-1 sm:mb-2">
-                <div className={`text-sm sm:text-base font-bold ${
-                  isToday ? 'text-blue-300' : 
+                <div className={`text-sm sm:text-base font-bold ${isToday ? 'text-blue-300' :
                   isCurrentMonth ? 'text-white' : 'text-white/40'
-                }`}>
+                  }`}>
                   {dayNumber}
                 </div>
                 {!isCurrentMonth && (
@@ -413,9 +412,9 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
                   {(() => {
                     const reservedPeriods = getReservedPeriodsForDate(date);
                     const uniqueReservations = getActiveReservationsForDate(date);
-                    
+
                     return reservedPeriods.slice(0, 2).map((period, index) => {
-                      
+
                       // Find a reservation that matches this period
                       const matchingReservation = uniqueReservations.find(res => {
                         if (res.reservationType === 'multi_day') {
@@ -426,11 +425,11 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
                             const checkDateUTC = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
                             const startUTC = Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
                             const endUTC = Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-                            
+
                             if (checkDateUTC >= startUTC && checkDateUTC <= endUTC) {
                               const isStartDate = checkDateUTC === startUTC;
                               const isEndDate = checkDateUTC === endUTC;
-                              
+
                               if (isStartDate) {
                                 // Start date logic
                                 if (p.startPeriod === 'morning') {
@@ -460,7 +459,7 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
                           return res.period === period;
                         }
                       });
-                      
+
                       return (
                         <div
                           key={`${period}-${index}`}
@@ -496,7 +495,7 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
                   })()}
 
                   {getActiveReservationsForDate(date).length === 0 && (
-                    <div 
+                    <div
                       className="text-xs text-white/20 text-center p-1 hidden sm:block cursor-pointer hover:bg-white/10 rounded"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -552,7 +551,7 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
       </div>
 
       {selectedDate && (
-        <div className="bg-gray-900/50 rounded-xl p-4 border border-white/10">
+        <div className="bg-gray-900/80 rounded-xl p-4 border border-white/10">
           <div className="flex justify-between items-center mb-3">
             <h4 className="text-lg font-semibold text-white">
               حجوزات {formatDate(selectedDate).dayName}، {formatDate(selectedDate).dayNumber} {formatDate(selectedDate).month}
@@ -590,8 +589,8 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
 
             {getActiveReservationsForDate(selectedDate).length === 0 && (
               <div className="text-center text-white/40 py-4">
-                {getReservationsForDate(selectedDate).length === 0 
-                  ? 'لا توجد حجوزات في هذا اليوم' 
+                {getReservationsForDate(selectedDate).length === 0
+                  ? 'لا توجد حجوزات في هذا اليوم'
                   : 'لا توجد حجوزات نشطة في هذا اليوم (جميع الحجوزات ملغية)'
                 }
               </div>

@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
+import { decodeImageUrl } from '@/utils/imageUtils';
 
 interface Pack {
   _id: string;
@@ -23,11 +25,11 @@ interface PackagesManagementProps {
     message: string;
     onConfirm?: () => void;
   }) => void;
-  showForm?: boolean;
   onToggleForm?: () => void;
+  showForm?: boolean;
   editingPack?: Pack | null;
   onSetEditingPack?: (pack: Pack | null) => void;
-  formData?: {
+  formData: {
     name: string;
     description: string;
     price: string;
@@ -38,6 +40,7 @@ interface PackagesManagementProps {
   onSubmit?: (e: React.FormEvent<HTMLFormElement>) => void;
   loading?: boolean;
   token?: string;
+  onPackDelete?: (deletedId: string) => void;
 }
 
 const PackagesManagement: React.FC<PackagesManagementProps> = ({ 
@@ -51,7 +54,8 @@ const PackagesManagement: React.FC<PackagesManagementProps> = ({
   onSetFormData,
   onSubmit: externalOnSubmit,
   loading: externalLoading,
-  token
+  token,
+  onPackDelete
 }) => {
   const [packages, setPackages] = useState<Pack[]>(initialPackages);
   const [internalLoading, setInternalLoading] = useState(false);
@@ -103,7 +107,8 @@ const PackagesManagement: React.FC<PackagesManagementProps> = ({
     try {
       const response = await fetch('https://dmtart.pro/konica/api/packs');
       if (response.ok) {
-        const data = await response.json();
+        let data = await response.json();
+        data = data.sort((a: Pack, b: Pack) => a.price - b.price);
         if (!externalLoading && !onToggleForm) {
           // Only update internal state if we're not controlled by parent
           setPackages(data);
@@ -124,7 +129,7 @@ const PackagesManagement: React.FC<PackagesManagementProps> = ({
   // Update internal packages when initialPackages prop changes
   useEffect(() => {
     if (initialPackages.length > 0) {
-      setPackages(initialPackages);
+      setPackages([...initialPackages].sort((a, b) => a.price - b.price));
     }
   }, [initialPackages]);
 
@@ -179,7 +184,7 @@ const PackagesManagement: React.FC<PackagesManagementProps> = ({
 
         if (response.ok) {
           const newPack = await response.json();
-          setPackages([...packages, newPack]);
+          setPackages([...packages, newPack].sort((a, b) => a.price - b.price));
           onNotification?.({
             show: true,
             type: 'success',
@@ -252,6 +257,7 @@ const PackagesManagement: React.FC<PackagesManagementProps> = ({
               // Only update internal state if we're not controlled by parent
               setPackages(packages.filter(p => p._id !== id));
             }
+            onPackDelete?.(id); // Notify parent component
             onNotification?.({
               show: true,
               type: 'success',
@@ -320,9 +326,11 @@ const PackagesManagement: React.FC<PackagesManagementProps> = ({
                   <td className="p-1">
                     <div className="flex items-center space-x-3 space-x-reverse">
                       {pack.photo && (
-                        <img 
-                          src={pack.photo} 
+                        <Image 
+                          src={decodeImageUrl(pack.photo)} 
                           alt={pack.name}
+                          width={40}
+                          height={40}
                           className="w-10 h-10 rounded-full object-cover mx-2"
                         />
                       )}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 
 interface Pack {
   _id: string;
@@ -40,47 +40,38 @@ const PackFormModal: React.FC<PackFormModalProps> = ({
   onFormDataChange
 }) => {
   const [featureInput, setFeatureInput] = useState('');
-  const [featuresList, setFeaturesList] = useState<string[]>([]);
+  const [localForm, setLocalForm] = useState(formData);
 
-  // Update features list when formData changes (for edit mode)
+  // Update local form when parent formData changes (for edit mode)
   useEffect(() => {
-    if (formData.features) {
-      const newFeatures = formData.features.split(',').filter(f => f.trim());
-      setFeaturesList(newFeatures);
-    } else {
-      setFeaturesList([]);
-    }
-  }, [formData.features]);
+    setLocalForm(formData);
+  }, [formData]);
+
+  // Memoized features list
+  const featuresList = useMemo(() => {
+    return localForm.features
+      ? localForm.features.split(',').filter(f => f.trim())
+      : [];
+  }, [localForm.features]);
 
   if (!show) return null;
 
   const handleChange = (field: string, value: string) => {
-    onFormDataChange({
-      ...formData,
-      [field]: value
-    });
+    setLocalForm({ ...localForm, [field]: value }); // ✅ سريع محلي فقط
   };
 
   const addFeature = () => {
     const trimmed = featureInput.trim();
     if (trimmed && !featuresList.includes(trimmed)) {
       const newFeatures = [...featuresList, trimmed];
-      setFeaturesList(newFeatures);
-      onFormDataChange({
-        ...formData,
-        features: newFeatures.join(', ')
-      });
+      setLocalForm({ ...localForm, features: newFeatures.join(', ') });
       setFeatureInput('');
     }
   };
 
   const removeFeature = (index: number) => {
     const newFeatures = featuresList.filter((_, i) => i !== index);
-    setFeaturesList(newFeatures);
-    onFormDataChange({
-      ...formData,
-      features: newFeatures.join(', ')
-    });
+    setLocalForm({ ...localForm, features: newFeatures.join(', ') });
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -90,8 +81,9 @@ const PackFormModal: React.FC<PackFormModalProps> = ({
     }
   };
 
+
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-[99999999] flex items-center justify-center p-4 animate-fade-in">
+    <div className="fixed inset-0 bg-black/70 z-[99999999] flex items-center justify-center p-4 animate-fade-in">
       <div className="bg-white rounded-3xl p-8 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl transform transition-all duration-300 scale-100 animate-slide-up relative z-[100000000] border border-gray-200">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 sm:mb-6 gap-4">
           <h3 className="text-lg sm:text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
@@ -107,17 +99,22 @@ const PackFormModal: React.FC<PackFormModalProps> = ({
           </button>
         </div>
         
-        <form onSubmit={onSubmit} className="space-y-5">
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          onFormDataChange(localForm); // ✅ تحديث واحد فقط
+          onSubmit(e);
+        }} className="space-y-5">
           <div className="group">
             <label className="block text-sm font-semibold text-gray-700 mb-2 group-focus-within:text-green-600 transition-colors">
               اسم الباقة *
             </label>
             <input
               type="text"
+              name="name"
               required
-              value={formData.name}
+              value={localForm.name}
               onChange={(e) => handleChange('name', e.target.value)}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white"
+              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors duration-200 bg-gray-50 hover:bg-white"
               placeholder="أدخل اسم الباقة"
             />
           </div>
@@ -127,9 +124,10 @@ const PackFormModal: React.FC<PackFormModalProps> = ({
               الوصف
             </label>
             <textarea
-              value={formData.description}
+              name="description"
+              value={localForm.description}
               onChange={(e) => handleChange('description', e.target.value)}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white resize-none"
+              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors duration-200 bg-gray-50 hover:bg-white resize-none"
               placeholder="أدخل وصف الباقة"
               rows={3}
             />
@@ -141,12 +139,13 @@ const PackFormModal: React.FC<PackFormModalProps> = ({
             </label>
             <input
               type="number"
+              name="price"
               required
               min="0"
               step="0.01"
-              value={formData.price}
+              value={localForm.price}
               onChange={(e) => handleChange('price', e.target.value)}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white"
+              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors duration-200 bg-gray-50 hover:bg-white"
               placeholder="أدخل السعر"
             />
           </div>
@@ -163,7 +162,7 @@ const PackFormModal: React.FC<PackFormModalProps> = ({
                 value={featureInput}
                 onChange={(e) => setFeatureInput(e.target.value)}
                 onKeyPress={handleKeyPress}
-                className="flex-1 px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white"
+                className="flex-1 px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors duration-200 bg-gray-50 hover:bg-white"
                 placeholder="أدخل ميزة واضغط Enter أو انقر إضافة"
               />
               <button
@@ -203,6 +202,13 @@ const PackFormModal: React.FC<PackFormModalProps> = ({
                 أضف ميزة واحدة على الأقل
               </p>
             )}
+            
+            {/* Hidden input to store features for FormData */}
+            <input
+              type="hidden"
+              name="features"
+              value={featuresList.join(', ')}
+            />
           </div>
           
           <div className="group">
@@ -211,9 +217,10 @@ const PackFormModal: React.FC<PackFormModalProps> = ({
             </label>
             <input
               type="url"
-              value={formData.photo}
+              name="photo"
+              value={localForm.photo}
               onChange={(e) => handleChange('photo', e.target.value)}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white"
+              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors duration-200 bg-gray-50 hover:bg-white"
               placeholder="أدخل رابط الصورة (اختياري)"
             />
           </div>

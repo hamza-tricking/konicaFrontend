@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import ContractModal, { ContractOptions } from './ContractModal';
-import { generateContractPDF } from '@/utils/contractGenerator';
+import { generateHTMLContractPDF } from '@/utils/htmlContractGenerator';
 import LoadingSpinner from '../LoadingSpinner';
 
 interface ReservationsManagementProps {
@@ -202,19 +202,50 @@ const ReservationsManagement: React.FC<ReservationsManagementProps> = ({
   const handleContractGeneration = async (options: ContractOptions) => {
     if (!selectedReservation) return;
     
-    console.log('Starting contract generation in ReservationsManagement...');
     setContractLoading(true);
     try {
-      await generateContractPDF(selectedReservation, options);
-      console.log('PDF generated successfully in ReservationsManagement!');
+      const r = selectedReservation;
+      const reservationData = {
+        customerName: r.customerName,
+        customerPhone: r.customerPhone,
+        customerEmail: r.customerEmail,
+        date: r.date,
+        period: r.period,
+        reservationType: r.reservationType as 'single' | 'multi_day' | undefined,
+        multiDayPeriods: r.multiDayPeriods as Array<{
+          startDate: string;
+          endDate: string;
+          startPeriod: 'morning' | 'evening';
+          endPeriod: 'morning' | 'evening';
+          description: string;
+        }> | undefined,
+        pack: r.pack,
+        typePhotographie: r.typePhotographie,
+        teamPreference: r.teamPreference,
+        notes: r.notes,
+        location: r.location,
+        groomName: r.groomName,
+        brideName: r.brideName,
+        hallName: r.hallName,
+        additionalItems: r.additionalItems || [],
+        invoice: {
+          packPrice: r.invoice?.packPrice || 0,
+          additionalCharges: r.invoice?.additionalCharges || 0,
+          discount: r.invoice?.discount || 0,
+          totalPrice: (r.invoice?.packPrice || 0) + (r.invoice?.additionalCharges || 0) - (r.invoice?.discount || 0),
+          paidAmount: r.invoice?.paidAmount || 0,
+          remainingAmount: r.invoice?.remainingAmount || 0,
+        },
+      };
+
+      await generateHTMLContractPDF(reservationData, options);
       setContractGenerated(true);
       onNotification?.({
         show: true,
         type: 'success',
         title: 'تم إنشاء العقد',
-        message: `تم إنشاء عقد PDF للعميل "${selectedReservation.customerName}" بنجاح.`
+        message: `تم إنشاء عقد PDF للعميل "${r.customerName}" بنجاح.`
       });
-      // Don't close the modal automatically - let user close it manually
     } catch (error) {
       console.error('Error generating contract:', error);
       onNotification?.({
@@ -224,7 +255,6 @@ const ReservationsManagement: React.FC<ReservationsManagementProps> = ({
         message: 'حدث خطأ ما أثناء إنشاء العقد. يرجى المحاولة مرة أخرى.'
       });
     } finally {
-      console.log('Setting contractLoading to false in ReservationsManagement');
       setContractLoading(false);
     }
   };
@@ -276,15 +306,26 @@ const ReservationsManagement: React.FC<ReservationsManagementProps> = ({
   };
 
   // Filter reservations
-  const filteredReservations = reservations.filter(reservation => {
-    const matchesStatus = filterStatus === 'all' || reservation.status === filterStatus;
-    const matchesSearch = searchTerm === '' || 
-      reservation.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      reservation.customerPhone.includes(searchTerm) ||
-      (reservation.customerEmail && reservation.customerEmail.toLowerCase().includes(searchTerm.toLowerCase()));
-    
-    return matchesStatus && matchesSearch;
-  });
+  const filteredReservations = reservations
+    .filter(reservation => {
+      const matchesStatus = filterStatus === 'all' || reservation.status === filterStatus || (filterStatus === 'past' && new Date(reservation.date).setHours(0, 0, 0, 0) < new Date().setHours(0, 0, 0, 0));
+      const matchesSearch = searchTerm === '' || 
+        reservation.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        reservation.customerPhone.includes(searchTerm) ||
+        (reservation.customerEmail && reservation.customerEmail.toLowerCase().includes(searchTerm.toLowerCase()));
+      
+      return matchesStatus && matchesSearch;
+    })
+    .sort((a, b) => {
+      const now = new Date().setHours(0, 0, 0, 0);
+      const dateA = new Date(a.date).getTime();
+      const dateB = new Date(b.date).getTime();
+      const aIsPast = dateA < now;
+      const bIsPast = dateB < now;
+
+      if (aIsPast !== bIsPast) return aIsPast ? 1 : -1;
+      return aIsPast ? dateB - dateA : dateA - dateB;
+    });
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -361,6 +402,7 @@ const ReservationsManagement: React.FC<ReservationsManagementProps> = ({
             className="px-4 py-2 bg-white/10 border border-white/20 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           >
             <option value="all" className="bg-gray-800">جميع الحالات</option>
+            <option value="past" className="bg-gray-800">الحجوزات الماضية</option>
             <option value="pending" className="bg-gray-800">في الانتظار</option>
             <option value="confirmed" className="bg-gray-800">مؤكد</option>
             <option value="completed" className="bg-gray-800">مكتمل</option>
@@ -454,12 +496,12 @@ const ReservationsManagement: React.FC<ReservationsManagementProps> = ({
                   </td>
                   <td className="p-3">
                     <div>
-                      <div className="text-white/80 text-sm font-medium">{reservation.pack.name}</div>
-                      <div className="text-xs text-green-400">{formatPrice(reservation.invoice.packPrice)}</div>
+                      <div className="text-white/80 text-sm font-medium">{reservation.pack?.name || 'غير محدد'}</div>
+                      <div className="text-xs text-green-400">{formatPrice(reservation.invoice?.packPrice || 0)}</div>
                     </div>
                   </td>
                   <td className="p-3">
-                    <div className="text-white/80 text-sm">{reservation.typePhotographie.name}</div>
+                    <div className="text-white/80 text-sm">{reservation.typePhotographie?.name || 'غير محدد'}</div>
                   </td>
                   <td className="p-3">
                     <div>

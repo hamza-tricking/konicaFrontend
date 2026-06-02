@@ -13,19 +13,21 @@ interface ExtraService {
   updatedAt: string;
 }
 
+export interface ExtraServiceFormValues {
+  name: string;
+  description: string;
+  photo: string;
+  price: string;
+}
+
 interface ExtraServiceFormModalProps {
   show: boolean;
   onClose: () => void;
-  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
+  onSubmit: (formValues: ExtraServiceFormValues) => void;
   loading: boolean;
   editingService: ExtraService | null;
-  formData: {
-    name: string;
-    description: string;
-    photo: string;
-    price: string;
-  };
-  onFormDataChange: (data: any) => void;
+  formData: ExtraServiceFormValues;
+  onFormDataChange: (data: ExtraServiceFormValues) => void;
 }
 
 const ExtraServiceFormModal: React.FC<ExtraServiceFormModalProps> = ({
@@ -37,18 +39,22 @@ const ExtraServiceFormModal: React.FC<ExtraServiceFormModalProps> = ({
   formData,
   onFormDataChange
 }) => {
+  const [localForm, setLocalForm] = useState(formData);
+
+  // Update local form when parent formData changes (for edit mode)
+  useEffect(() => {
+    setLocalForm(formData);
+  }, [formData]);
+
   if (!show) return null;
 
   const handleChange = (field: string, value: string) => {
-    onFormDataChange({
-      ...formData,
-      [field]: value
-    });
+    setLocalForm({ ...localForm, [field]: value }); // ✅ سريع محلي فقط
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-[99999999] flex items-center justify-center p-4 animate-fade-in">
-      <div className="bg-white rounded-3xl p-8 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl transform transition-all duration-300 scale-100 animate-slide-up relative z-[100000000] border border-gray-200">
+    <div className="fixed inset-0 bg-black/70 z-[99999999] flex items-center justify-center p-4 animate-fade-in">
+      <div className="bg-white rounded-3xl p-8 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl transform transition-colors duration-300 scale-100 animate-slide-up relative z-[100000000] border border-gray-200">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 sm:mb-6 gap-4">
           <h3 className="text-lg sm:text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
             {editingService ? 'تعديل الخدمة الإضافية' : 'إضافة خدمة إضافية جديدة'}
@@ -63,17 +69,22 @@ const ExtraServiceFormModal: React.FC<ExtraServiceFormModalProps> = ({
           </button>
         </div>
         
-        <form onSubmit={onSubmit} className="space-y-5">
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          onFormDataChange(localForm);
+          onSubmit(localForm);
+        }} className="space-y-5">
           <div className="group">
             <label className="block text-sm font-semibold text-gray-700 mb-2 group-focus-within:text-purple-600 transition-colors">
               اسم الخدمة *
             </label>
             <input
               type="text"
+              name="name"
               required
-              value={formData.name}
+              value={localForm.name}
               onChange={(e) => handleChange('name', e.target.value)}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white"
+              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-colors duration-200 bg-gray-50 hover:bg-white"
               placeholder="أدخل اسم الخدمة الإضافية"
             />
           </div>
@@ -83,9 +94,10 @@ const ExtraServiceFormModal: React.FC<ExtraServiceFormModalProps> = ({
               الوصف
             </label>
             <textarea
-              value={formData.description}
+              name="description"
+              value={localForm.description}
               onChange={(e) => handleChange('description', e.target.value)}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white resize-none"
+              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-colors duration-200 bg-gray-50 hover:bg-white resize-none"
               placeholder="أدخل وصف الخدمة الإضافية"
               rows={3}
             />
@@ -97,12 +109,13 @@ const ExtraServiceFormModal: React.FC<ExtraServiceFormModalProps> = ({
             </label>
             <input
               type="number"
+              name="price"
               required
               min="0"
               step="0.01"
-              value={formData.price}
+              value={localForm.price}
               onChange={(e) => handleChange('price', e.target.value)}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white"
+              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-colors duration-200 bg-gray-50 hover:bg-white"
               placeholder="أدخل سعر الخدمة"
             />
           </div>
@@ -112,19 +125,23 @@ const ExtraServiceFormModal: React.FC<ExtraServiceFormModalProps> = ({
               رابط الصورة
             </label>
             <input
-              type="url"
-              value={formData.photo}
+              type="text"
+              name="photo"
+              value={localForm.photo}
               onChange={(e) => handleChange('photo', e.target.value)}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white"
-              placeholder="أدخل رابط الصورة (اختياري)"
+              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-colors duration-200 bg-gray-50 hover:bg-white"
+              placeholder="أدخل رابط الصورة (Google Drive أو رابط مباشر)"
             />
+            {localForm.photo && (
+              <p className="mt-2 text-xs text-gray-500 break-all">{localForm.photo}</p>
+            )}
           </div>
           
           <div className="flex gap-3 pt-6">
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white py-3 rounded-xl hover:from-purple-700 hover:to-pink-700 transition-all duration-200 disabled:opacity-50 transform hover:scale-[1.02] shadow-lg font-semibold"
+              className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white py-3 rounded-xl hover:from-purple-700 hover:to-pink-700 transition-colors duration-200 disabled:opacity-50 transform hover:scale-[1.02] shadow-lg font-semibold"
             >
               {loading ? (
                 <span className="flex items-center justify-center">
@@ -141,7 +158,7 @@ const ExtraServiceFormModal: React.FC<ExtraServiceFormModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl hover:bg-gray-200 transition-all duration-200 transform hover:scale-[1.02] font-semibold"
+              className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl hover:bg-gray-200 transition-colors duration-200 transform hover:scale-[1.02] font-semibold"
             >
               إلغاء
             </button>

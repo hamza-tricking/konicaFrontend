@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
+import { decodeImageUrl } from '@/utils/imageUtils';
 
 interface EventType {
   _id: string;
@@ -24,13 +25,15 @@ interface EventTypesManagementProps {
   }) => void;
   onAddEventType?: () => void;
   onEditEventType?: (eventType: EventType) => void;
+  onEventTypeDelete?: (deletedId: string) => void;
 }
 
 const EventTypesManagement: React.FC<EventTypesManagementProps> = ({ 
   initialEventTypes = [],
   onNotification,
   onAddEventType,
-  onEditEventType
+  onEditEventType,
+  onEventTypeDelete
 }) => {
   const [eventTypes, setEventTypes] = useState<EventType[]>(initialEventTypes);
   const [loading, setLoading] = useState(false);
@@ -46,7 +49,12 @@ const EventTypesManagement: React.FC<EventTypesManagementProps> = ({
   // Load event types from API
   const loadEventTypes = async () => {
     try {
-      const response = await fetch('https://dmtart.pro/konica/api/type-photographie');
+      const token = localStorage.getItem('token');
+      const response = await fetch('https://dmtart.pro/konica/api/type-photographie', {
+        headers: {
+          ...(token && { 'Authorization': `Bearer ${token}` })
+        }
+      });
       if (response.ok) {
         const data = await response.json();
         setEventTypes(data);
@@ -81,12 +89,17 @@ const EventTypesManagement: React.FC<EventTypesManagementProps> = ({
       message: `هل أنت متأكد من حذف نوع المناسبة "${eventTypeToDelete?.name}"؟ لا يمكن التراجع عن هذا الإجراء.`,
       onConfirm: async () => {
         try {
+          const token = localStorage.getItem('token');
           const response = await fetch(`https://dmtart.pro/konica/api/type-photographie/${id}`, {
-            method: 'DELETE'
+            method: 'DELETE',
+            headers: {
+              ...(token && { 'Authorization': `Bearer ${token}` })
+            }
           });
 
           if (response.ok) {
             setEventTypes(eventTypes.filter(et => et._id !== id));
+            onEventTypeDelete?.(id); // Notify parent component
             onNotification?.({
               show: true,
               type: 'success',
@@ -121,6 +134,7 @@ const EventTypesManagement: React.FC<EventTypesManagementProps> = ({
     return `${day}/${month}/${year}`;
   };
 
+    console.log("render modal");
   return (
     <div>
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 sm:mb-6 gap-4">
@@ -172,7 +186,7 @@ const EventTypesManagement: React.FC<EventTypesManagementProps> = ({
                     <div className="flex items-center space-x-3 space-x-reverse">
                       {eventType.photo && (
                         <Image 
-                          src={eventType.photo} 
+                          src={decodeImageUrl(eventType.photo)} 
                           alt={eventType.name}
                           width={40}
                           height={40}

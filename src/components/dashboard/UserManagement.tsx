@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import UserFormModal from './UserFormModal';
 import LoadingSpinner from '../LoadingSpinner';
+import { decodeImageUrl } from '@/utils/imageUtils';
 
 interface User {
   _id: string;
@@ -147,14 +149,16 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   <td className="p-3">
                     <div className="flex items-center space-x-3 space-x-reverse">
                       {user.profilePhoto ? (
-                        <img 
-                          src={user.profilePhoto} 
+                        <Image 
+                          src={decodeImageUrl(user.profilePhoto)} 
                           alt={user.username}
+                          width={40}
+                          height={40}
                           className="w-10 h-10 rounded-full object-cover"
                         />
                       ) : (
                         <div className="w-10 h-10 bg-gradient-to-br mx-2 from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-semibold">
-                          {user.username?.charAt(0).toUpperCase() || 'U'}
+                          {user.username?.charAt(0).toUpperCase()}
                         </div>
                       )}
                       <div>

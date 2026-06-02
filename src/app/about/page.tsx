@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import DotGrid from "@/components/test";
+import Image from 'next/image';
 
 // Add custom styles for blob animation
 const blobAnimation = `
@@ -45,54 +46,82 @@ export default function AboutPage() {
   }, []);
 
   return (
-    <div className="min-h-screen relative overflow-hidden">
-      {/* Animated gradient background */}
-      <div className="fixed inset-0 bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
-        {/* Animated orbs */}
-        <div className="absolute top-0 -left-4 w-72 h-72 bg-purple-500 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
-        <div className="absolute top-0 -right-4 w-72 h-72 bg-yellow-500 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
-        <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-500 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
-        <div className="absolute bottom-0 right-20 w-72 h-72 bg-blue-500 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-6000"></div>
+    <div className="bg-white" dir="rtl">
+      {/* Header with Logo */}
+      <header className="relative pt-0 pb-6 px-4">
+        {/* Corner Graphics */}
+        <div className="absolute top-0 left-0 w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-[28rem] lg:h-[28rem] overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-full">
+            <div 
+              className="absolute top-0 left-0 w-full h-full bg-red-700"
+              style={{ clipPath: 'polygon(0 0, 100% 0, 0 100%)' }}
+            />
+            <div className="absolute top-0 left-0 w-full h-full bg-white p-1" style={{ clipPath: 'polygon(0 0, 100% 0, 0 100%)', zIndex: 99999 }}>
+              <Image
+                src="/konica home page/the top left2.jpg"
+                alt="Corner decoration"
+                fill
+                className="object-cover"
+                style={{ clipPath: 'polygon(0 0, 100% 0, 0 100%)' }}
+              />
+            </div>
+          </div>
+        </div>
         
-        {/* Grid pattern overlay */}
-        <div 
-          className="absolute inset-0 opacity-10"
-          style={{
-            backgroundImage: `linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px)`,
-            backgroundSize: '50px 50px'
-          }}
-        />
-        
-        {/* Subtle noise texture */}
-        <div 
-          className="absolute inset-0 opacity-20"
-          style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`
-          }}
-        />
-      </div>
-      
-      {/* Glass morphism overlay */}
-      <div className="fixed inset-0 bg-black/20 backdrop-blur-sm" />
-      
-      <div className="relative z-10">
-        <div className="container mx-auto px-4 py-8 mt-[6rem]">
+        <div className="absolute top-0 right-0 w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-80 lg:h-80 overflow-hidden">
+          <div className="absolute top-0 right-0 w-full h-full">
+            <div 
+              className="absolute top-0 right-1 w-full h-full bg-red-700"
+              style={{ clipPath: 'circle(100% at 100% 0%)' }}
+            />
+            <div className="absolute top-0 right-0 w-full h-full bg-white p-1" style={{ clipPath: 'circle(100% at 100% 0%)', zIndex: 99999 }}>
+              <Image
+                src="/konica home page/the top right.jpg"
+                alt="Corner decoration"
+                fill
+                className="object-cover"
+                style={{ clipPath: 'circle(calc(100% - 4px) at 100% 0%)' }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Logo and Text */}
+        <div className="relative z-10 flex flex-col items-center px-4">
+          <Image
+            src="/logo2.png"
+            alt="KONICA VISION PRODUCTION"
+            width={200}
+            height={80}
+            className="h-16 w-auto object-contain mb-2 sm:h-20 sm:mb-3"
+          />
+          
+          <div className="flex items-center gap-2 sm:gap-4 mb-2">
+            <div className="w-16 sm:w-24 h-0.5 bg-red-700"></div>
+            <span className="text-red-700 font-bold tracking-wider text-xs sm:text-sm">PRODUCTION</span>
+            <div className="w-16 sm:w-24 h-0.5 bg-red-700"></div>
+          </div>
+          
+          <p className="text-xs text-gray-600 font-light tracking-wide hidden sm:block whitespace-pre-line" style={{ letterSpacing: '0.1em' }}>SOCIÉTÉ DE PRODUCTION{'\n'}ET DE DIFFUSION MÉDIATIQUE</p>
+        </div>
+      </header>
+
+      <main className="relative z-10 px-6 py-4 max-w-7xl mx-auto bg-white">
+        <div className="container mx-auto px-4 py-8">
           <div className="max-w-4xl mx-auto">
             <h1 className="text-5xl md:text-6xl font-bold text-center mb-12">
-              <span className="bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-                عن كونيكا
-              </span>
+              <span className="text-black">عن</span>{' '}
+              <span className="text-red-700">كونيكا</span>
             </h1>
             
             <div className="relative group">
-              <div className="absolute -inset-4 bg-gradient-to-br from-blue-500/15 via-purple-500/15 to-pink-500/15 rounded-3xl blur-xl opacity-0 group-hover:opacity-100 transition-all duration-700"></div>
-              <div className="relative bg-gradient-to-br from-white/15 via-white/10 to-white/5 backdrop-blur-2xl rounded-3xl border border-white/30 shadow-2xl p-8 hover:from-white/25 hover:via-white/15 hover:to-white/10 hover:shadow-4xl transition-all duration-700">
+              <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 p-8 overflow-hidden relative z-10">
                 <div style={{ width: '100%', height: '600px', position: 'relative' }}>
                   <DotGrid
                     dotSize={5}
                     gap={15}
-                    baseColor="#271E37"
-                    activeColor="#5227FF"
+                    baseColor="#E5E7EB"
+                    activeColor="#B91C1C"
                     proximity={120}
                     shockRadius={250}
                     shockStrength={5}
@@ -104,7 +133,7 @@ export default function AboutPage() {
             </div>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import '@/styles/datepicker.css';
 import { MultiDayPeriodsSelector } from './MultiDayPeriodsSelector';
+import { translateAvailabilityMessage } from '@/utils/availabilityMessages';
 
 interface MultiDayPeriod {
   startDate: string;
@@ -14,7 +15,41 @@ interface MultiDayPeriod {
   description: string;
 }
 
+const periodSelectionTranslations = {
+  fr: {
+    title: 'Choisissez la date et la période',
+    reservationType: 'Type de réservation',
+    singleDay: 'Réservation d\'un jour',
+    singleDayHint: 'Pour les événements d\'une seule journée',
+    multiDay: 'Réservation multi-jours',
+    multiDayHint: 'Pour les événements sur plusieurs jours',
+    date: 'Date',
+    period: 'Période',
+    morning: 'Matin',
+    evening: 'Soir',
+    checking: 'Vérification en cours...',
+    checkAvailability: 'Vérifier la disponibilité',
+    conflicts: 'Conflits :',
+  },
+  ar: {
+    title: 'اختر التاريخ والفترة',
+    reservationType: 'نوع الحجز',
+    singleDay: 'حجز يوم واحد',
+    singleDayHint: 'لحفلات يوم واحد فقط',
+    multiDay: 'حجز متعدد الأيام',
+    multiDayHint: 'للحفلات التي تمتدد عدة أيام',
+    date: 'التاريخ',
+    period: 'الفترة',
+    morning: 'صباح',
+    evening: 'مساء',
+    checking: 'جاري التحقق...',
+    checkAvailability: 'تحقق من توفر التاريخ',
+    conflicts: 'التعارضات:',
+  },
+} as const;
+
 interface PeriodSelectionProps {
+  lang?: 'fr' | 'ar';
   selectedDate: string;
   selectedPeriod: 'morning' | 'evening' | '';
   onDateChange: (date: string) => void;
@@ -36,6 +71,7 @@ interface PeriodSelectionProps {
 }
 
 export const PeriodSelection: React.FC<PeriodSelectionProps> = ({
+  lang = 'fr',
   selectedDate,
   selectedPeriod,
   onDateChange,
@@ -49,6 +85,7 @@ export const PeriodSelection: React.FC<PeriodSelectionProps> = ({
   multiDayPeriods = [],
   onMultiDayPeriodsChange
 }) => {
+  const t = periodSelectionTranslations[lang];
 
   const handleReservationTypeChange = (type: 'single' | 'multi_day') => {
     if (onReservationTypeChange) {
@@ -72,7 +109,7 @@ export const PeriodSelection: React.FC<PeriodSelectionProps> = ({
 
   return (
     <div>
-      <h2 className="text-2xl font-bold mb-6">اختر التاريخ والفترة</h2>
+      <h2 className="text-2xl font-bold mb-6">{t.title}</h2>
       
       {/* Error Message */}
       {error && (
@@ -88,31 +125,31 @@ export const PeriodSelection: React.FC<PeriodSelectionProps> = ({
 
       {/* Reservation Type Selection */}
       <div className="mb-6">
-        <label className="block text-sm font-medium mb-2">نوع الحجز</label>
+        <label className="block text-sm font-medium mb-2">{t.reservationType}</label>
         <div className="grid grid-cols-2 gap-4">
           <button
             type="button"
             onClick={() => handleReservationTypeChange('single')}
             className={`p-4 rounded-lg border-2 transition-all duration-200 ${
               reservationType === 'single'
-                ? 'border-blue-900 bg-blue-50 text-blue-900'
+                ? 'border-red-700 bg-red-50 text-red-700'
                 : 'border-gray-300 hover:border-gray-400'
             }`}
           >
-            <div className="font-medium">حجز يوم واحد</div>
-            <div className="text-sm opacity-75">لحفلات يوم واحد فقط</div>
+            <div className="font-medium">{t.singleDay}</div>
+            <div className="text-sm opacity-75">{t.singleDayHint}</div>
           </button>
           <button
             type="button"
             onClick={() => handleReservationTypeChange('multi_day')}
             className={`p-4 rounded-lg border-2 transition-all duration-200 ${
               reservationType === 'multi_day'
-                ? 'border-blue-900 bg-blue-50 text-blue-900'
+                ? 'border-red-700 bg-red-50 text-red-700'
                 : 'border-gray-300 hover:border-gray-400'
             }`}
           >
-            <div className="font-medium">حجز متعدد الأيام</div>
-            <div className="text-sm opacity-75">للحفلات التي تمتدد عدة أيام</div>
+            <div className="font-medium">{t.multiDay}</div>
+            <div className="text-sm opacity-75">{t.multiDayHint}</div>
           </button>
         </div>
       </div>
@@ -122,7 +159,7 @@ export const PeriodSelection: React.FC<PeriodSelectionProps> = ({
           // Single day reservation form
           <>
             <div>
-              <label className="block text-sm font-medium mb-2">التاريخ</label>
+              <label className="block text-sm font-medium mb-2">{t.date}</label>
               <DatePicker
                 selected={selectedDate ? new Date(selectedDate) : null}
                 onChange={(date: Date | null) => {
@@ -140,7 +177,7 @@ export const PeriodSelection: React.FC<PeriodSelectionProps> = ({
                 }}
                 dateFormat="dd/MM/yyyy"
                 placeholderText="DD/MM/YYYY"
-                className="w-full p-3 border border-gray-300 rounded-lg"
+                className="w-full p-3 bg-red-700 text-white border border-red-800 rounded-lg placeholder-white/60"
                 required
                 showYearDropdown
                 scrollableYearDropdown
@@ -150,29 +187,29 @@ export const PeriodSelection: React.FC<PeriodSelectionProps> = ({
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-2">الفترة</label>
+              <label className="block text-sm font-medium mb-2">{t.period}</label>
               <div className="grid grid-cols-2 gap-4">
                 <button
                   type="button"
                   onClick={() => onPeriodChange('morning')}
                   className={`p-4 rounded-lg border-2 ${
                     selectedPeriod === 'morning'
-                      ? 'border-blue-900 bg-blue-50'
+                      ? 'border-red-700 bg-red-50'
                       : 'border-gray-300'
                   }`}
                 >
-                  صباح
+                  {t.morning}
                 </button>
                 <button
                   type="button"
                   onClick={() => onPeriodChange('evening')}
                   className={`p-4 rounded-lg border-2 ${
                     selectedPeriod === 'evening'
-                      ? 'border-blue-900 bg-blue-50'
+                      ? 'border-red-700 bg-red-50'
                       : 'border-gray-300'
                   }`}
                 >
-                  مساء
+                  {t.evening}
                 </button>
               </div>
             </div>
@@ -180,6 +217,7 @@ export const PeriodSelection: React.FC<PeriodSelectionProps> = ({
         ) : (
           // Multi-day reservation form
           <MultiDayPeriodsSelector
+            lang={lang}
             periods={multiDayPeriods}
             onChange={onMultiDayPeriodsChange || (() => {})}
           />
@@ -195,9 +233,9 @@ export const PeriodSelection: React.FC<PeriodSelectionProps> = ({
               (reservationType === 'single' && (!selectedDate || !selectedPeriod)) ||
               (reservationType === 'multi_day' && (!multiDayPeriods || multiDayPeriods.length === 0 || multiDayPeriods.some(p => !p.startDate || !p.endDate)))
             }
-            className="w-full px-6 py-3 bg-blue-900 text-white rounded-lg hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 font-medium"
+            className="w-full px-6 py-3 bg-red-700 text-white rounded-lg hover:bg-red-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 font-medium"
           >
-            {checking ? 'جاري التحقق...' : 'تحقق من توفر التاريخ'}
+            {checking ? t.checking : t.checkAvailability}
           </button>
         </div>
         
@@ -209,16 +247,16 @@ export const PeriodSelection: React.FC<PeriodSelectionProps> = ({
               : 'bg-red-50 border border-red-200 text-red-700'
           }`}>
             <div className="font-medium mb-2">
-              {availabilityResult.message}
+              {translateAvailabilityMessage(availabilityResult.message, lang)}
             </div>
             
             {/* Show conflicts if any */}
             {availabilityResult.conflicts && availabilityResult.conflicts.length > 0 && (
               <div className="mt-3 space-y-2">
-                <div className="font-medium">التعارضات:</div>
+                <div className="font-medium">{t.conflicts}</div>
                 {availabilityResult.conflicts.map((conflict, index) => (
                   <div key={index} className="text-sm bg-red-100 p-2 rounded">
-                    • {conflict.message}
+                    • {translateAvailabilityMessage(conflict.message ?? '', lang)}
                   </div>
                 ))}
               </div>

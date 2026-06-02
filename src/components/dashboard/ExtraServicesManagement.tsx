@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
+import { decodeImageUrl } from '@/utils/imageUtils';
 
 interface ExtraService {
   _id: string;
@@ -24,13 +26,15 @@ interface ExtraServicesManagementProps {
   }) => void;
   onAddService?: () => void;
   onEditService?: (service: ExtraService) => void;
+  onServiceDelete?: (deletedId: string) => void;
 }
 
 const ExtraServicesManagement: React.FC<ExtraServicesManagementProps> = ({ 
   initialServices = [],
   onNotification,
   onAddService,
-  onEditService
+  onEditService,
+  onServiceDelete
 }) => {
   const [services, setServices] = useState<ExtraService[]>(initialServices);
   const [loading, setLoading] = useState(false);
@@ -46,7 +50,12 @@ const ExtraServicesManagement: React.FC<ExtraServicesManagementProps> = ({
   // Load services from API
   const loadServices = async () => {
     try {
-      const response = await fetch('https://dmtart.pro/konica/api/extra-services');
+      const token = localStorage.getItem('token');
+      const response = await fetch('https://dmtart.pro/konica/api/extra-services', {
+        headers: {
+          ...(token && { 'Authorization': `Bearer ${token}` })
+        }
+      });
       if (response.ok) {
         const data = await response.json();
         setServices(data);
@@ -81,12 +90,17 @@ const ExtraServicesManagement: React.FC<ExtraServicesManagementProps> = ({
       message: `هل أنت متأكد من حذف الخدمة "${serviceToDelete?.name}"؟ لا يمكن التراجع عن هذا الإجراء.`,
       onConfirm: async () => {
         try {
+          const token = localStorage.getItem('token');
           const response = await fetch(`https://dmtart.pro/konica/api/extra-services/${id}`, {
-            method: 'DELETE'
+            method: 'DELETE',
+            headers: {
+              ...(token && { 'Authorization': `Bearer ${token}` })
+            }
           });
 
           if (response.ok) {
             setServices(services.filter(s => s._id !== id));
+            onServiceDelete?.(id); // Notify parent component
             onNotification?.({
               show: true,
               type: 'success',
@@ -155,26 +169,28 @@ const ExtraServicesManagement: React.FC<ExtraServicesManagementProps> = ({
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full">
+          <table className="w-full border-collapse">
             <thead>
-              <tr className="border-b border-white/20">
-                <th className="text-right p-3 text-white/80 font-medium">الخدمة</th>
-                <th className="text-right p-3 text-white/80 font-medium">الوصف</th>
-                <th className="text-right p-3 text-white/80 font-medium">السعر</th>
-                <th className="text-right p-3 text-white/80 font-medium">الحالة</th>
-                <th className="text-right p-3 text-white/80 font-medium">تاريخ الإضافة</th>
-                <th className="text-right p-3 text-white/80 font-medium">الإجراءات</th>
+              <tr>
+                <th className="text-right p-3 text-white/80 font-medium border border-white/15 bg-white/5">الخدمة</th>
+                <th className="text-right p-3 text-white/80 font-medium border border-white/15 bg-white/5">الوصف</th>
+                <th className="text-right p-3 text-white/80 font-medium border border-white/15 bg-white/5">السعر</th>
+                <th className="text-right p-3 text-white/80 font-medium border border-white/15 bg-white/5">الحالة</th>
+                <th className="text-right p-3 text-white/80 font-medium border border-white/15 bg-white/5">تاريخ الإضافة</th>
+                <th className="text-right p-3 text-white/80 font-medium border border-white/15 bg-white/5">الإجراءات</th>
               </tr>
             </thead>
             <tbody>
               {services.map((service) => (
-                <tr key={service._id} className="border-b border-white/10 hover:bg-white/5 transition-colors">
-                  <td className="p-3">
+                <tr key={service._id} className="hover:bg-white/5 transition-colors">
+                  <td className="p-3 border border-white/10">
                     <div className="flex items-center space-x-3 space-x-reverse">
                       {service.photo && (
-                        <img 
-                          src={service.photo} 
+                        <Image 
+                          src={decodeImageUrl(service.photo)} 
                           alt={service.name}
+                          width={40}
+                          height={40}
                           className="w-10 h-10 rounded-full object-cover mx-2"
                         />
                       )}
@@ -186,7 +202,7 @@ const ExtraServicesManagement: React.FC<ExtraServicesManagementProps> = ({
                       </div>
                     </div>
                   </td>
-                  <td className="p-3">
+                  <td className="p-3 border border-white/10">
                     <div className="max-w-xs">
                       {service.description ? (
                         <div className="flex items-start gap-2">
@@ -225,10 +241,10 @@ const ExtraServicesManagement: React.FC<ExtraServicesManagementProps> = ({
                       )}
                     </div>
                   </td>
-                  <td className="p-3">
+                  <td className="p-3 border border-white/10">
                     <span className="text-blue-400 font-medium">DA {(service.price || 0).toLocaleString()}</span>
                   </td>
-                  <td className="p-3">
+                  <td className="p-3 border border-white/10">
                     <span className={`px-2 py-1 rounded-lg text-xs ${
                       service.isActive 
                         ? 'bg-green-500/20 text-green-300' 
@@ -237,12 +253,12 @@ const ExtraServicesManagement: React.FC<ExtraServicesManagementProps> = ({
                       {service.isActive ? 'نشط' : 'غير نشط'}
                     </span>
                   </td>
-                  <td className="p-3">
+                  <td className="p-3 border border-white/10">
                     <span className="text-white/60 text-sm">
                       {formatDate(service.createdAt)}
                     </span>
                   </td>
-                  <td className="p-3">
+                  <td className="p-3 border border-white/10">
                     <div className="flex gap-2">
                       <button
                         onClick={() => onEditService?.(service)}

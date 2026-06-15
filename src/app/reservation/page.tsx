@@ -87,7 +87,7 @@ export default function ReservationPage() {
   
   // Step 3: Pack Selection
   const [packs, setPacks] = useState<Pack[]>([]);
-  const [selectedPack, setSelectedPack] = useState('');
+  const [selectedPacks, setSelectedPacks] = useState<string[]>([]);
   
   // Step 4: Photography Type Selection
   const [photographyTypes, setPhotographyTypes] = useState<TypePhotographie[]>([]);
@@ -165,7 +165,7 @@ export default function ReservationPage() {
 
   useEffect(() => {
     calculateInvoice();
-  }, [selectedPack, additionalItems]);
+  }, [selectedPacks, additionalItems]);
 
   // Clear availability result when date or period changes
   useEffect(() => {
@@ -180,10 +180,8 @@ export default function ReservationPage() {
       // Use the currently selected date or today as default
       const defaultDate = selectedDate || new Date().toISOString().split('T')[0];
       setMultiDayPeriods([{
-        startDate: defaultDate,
-        endDate: defaultDate,
-        startPeriod: 'morning',
-        endPeriod: 'evening',
+        date: defaultDate,
+        period: 'morning',
         description: ''
       }]);
     }
@@ -228,8 +226,10 @@ export default function ReservationPage() {
   };
 
   const calculateInvoice = () => {
-    const selectedPackData = packs.find(p => p._id === selectedPack);
-    const packPrice = selectedPackData ? selectedPackData.price : 0;
+    const packPrice = selectedPacks.reduce((sum, packId) => {
+      const pack = packs.find(p => p._id === packId);
+      return sum + (pack ? pack.price : 0);
+    }, 0);
     const additionalItemsTotal = additionalItems.reduce((total, item) => total + (item.price * item.quantity), 0);
     
     setInvoice({
@@ -253,7 +253,7 @@ export default function ReservationPage() {
         return result;
       }
     } else if (reservationType === 'multi_day') {
-      if (!multiDayPeriods || multiDayPeriods.length === 0 || multiDayPeriods.some(p => !p.startDate || !p.endDate)) {
+      if (!multiDayPeriods || multiDayPeriods.length === 0 || multiDayPeriods.some(p => !p.date || !p.period)) {
         const result = {
           available: false,
           message: err.invalidMultiDay,
@@ -313,7 +313,7 @@ export default function ReservationPage() {
           }
         }
       } else if (reservationType === 'multi_day') {
-        if (!multiDayPeriods || multiDayPeriods.length === 0 || multiDayPeriods.some(p => !p.startDate || !p.endDate)) {
+        if (!multiDayPeriods || multiDayPeriods.length === 0 || multiDayPeriods.some(p => !p.date || !p.period)) {
           stepError = err.invalidMultiDay;
         } else {
           const result = await checkAvailability();
@@ -333,7 +333,7 @@ export default function ReservationPage() {
         stepError = err.selectPhotographyType;
       }
     } else if (currentStep === 4) {
-      if (!selectedPack) {
+      if (selectedPacks.length === 0) {
         stepError = err.selectPack;
       }
     } else if (currentStep === 5) {
@@ -406,7 +406,7 @@ export default function ReservationPage() {
         } : {
           multiDayPeriods
         }),
-        pack: selectedPack,
+        packs: selectedPacks,
         typePhotographie: selectedTypes[0] || undefined, // Handle empty array
         teamPreference: selectedTeam,
         additionalItems: additionalItems.map(item => ({
@@ -576,10 +576,15 @@ export default function ReservationPage() {
               <PackSelection
                 lang={currentLang}
                 packs={packs}
-                selectedPack={selectedPack}
+                selectedPacks={selectedPacks}
                 onPackSelect={(packId) => {
                   console.log('Pack selected:', packId);
-                  setSelectedPack(packId);
+                  if (!selectedPacks.includes(packId)) {
+                    setSelectedPacks([...selectedPacks, packId]);
+                  }
+                }}
+                onPackRemove={(packId) => {
+                  setSelectedPacks(selectedPacks.filter(id => id !== packId));
                 }}
               />
             )}
@@ -612,7 +617,7 @@ export default function ReservationPage() {
                   <InvoiceSummary
                     lang={currentLang}
                     invoice={invoice}
-                    selectedPackName={packs.find(p => p._id === selectedPack)?.name}
+                    selectedPackNames={selectedPacks.map(id => packs.find(p => p._id === id)?.name).filter(Boolean) as string[]}
                   />
                 </div>
               </div>
@@ -634,7 +639,7 @@ export default function ReservationPage() {
                 date: selectedDate,
                 period: selectedPeriod,
                 multiDayPeriods,
-                packName: packs.find(p => p._id === selectedPack)?.name,
+                packNames: selectedPacks.map(id => packs.find(p => p._id === id)?.name).filter(Boolean) as string[],
                 totalPrice: invoice.totalPrice
               }}
             />

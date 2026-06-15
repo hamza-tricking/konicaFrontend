@@ -19,12 +19,11 @@ interface OrderSuccessModalProps {
     date?: string;
     period?: string;
     multiDayPeriods?: Array<{
-      startDate: string;
-      endDate: string;
-      startPeriod: string;
-      endPeriod: string;
+      date: string;
+      period: string;
+      description?: string;
     }>;
-    packName?: string;
+    packNames?: string[];
     totalPrice: number;
   };
 }
@@ -79,17 +78,9 @@ export const OrderSuccessModal: React.FC<OrderSuccessModalProps> = ({
                 {t.periodN(index + 1)}
               </div>
               <div className="flex justify-between text-xs">
-                <span className="text-gray-600">{t.from}</span>
                 <span className="font-medium">
-                  {formatDateDisplay(period.startDate)}{' '}
-                  {period.startPeriod === 'morning' ? t.morning : t.evening}
-                </span>
-              </div>
-              <div className="flex justify-between text-xs">
-                <span className="text-gray-600">{t.to}</span>
-                <span className="font-medium">
-                  {formatDateDisplay(period.endDate)}{' '}
-                  {period.endPeriod === 'morning' ? t.morning : t.evening}
+                  {formatDateDisplay(period.date)}{' '}
+                  {period.period === 'morning' ? t.morning : t.evening}
                 </span>
               </div>
             </div>
@@ -167,10 +158,10 @@ export const OrderSuccessModal: React.FC<OrderSuccessModalProps> = ({
 
             {renderDatePeriodInfo()}
 
-            {orderData.packName && (
+            {orderData.packNames && orderData.packNames.length > 0 && (
               <div className="flex justify-between">
                 <span className="text-gray-600">{t.pack}</span>
-                <span className="font-medium">{orderData.packName}</span>
+                <span className="font-medium text-right">{orderData.packNames.join(', ')}</span>
               </div>
             )}
 

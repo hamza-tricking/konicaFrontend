@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Navbar from '@/components/Navbar';
 import EmployerReservations from '@/components/dashboard/EmployerReservations';
 import LoadingSpinner from '@/components/LoadingSpinner';
 
@@ -100,7 +99,6 @@ export default function EmployerDashboard() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navbar />
       
       <div className="relative overflow-hidden">
       {/* Animated gradient background */}

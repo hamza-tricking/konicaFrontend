@@ -20,11 +20,16 @@ interface Reservation {
   customerEmail?: string;
   date: string;
   period: string;
-  pack: {
+  pack?: {
     name: string;
     price: number;
     features: string[];
   };
+  packs?: Array<{
+    name: string;
+    price: number;
+    features: string[];
+  }>;
   teamPreference: string;
   assignedEmployer?: {
     username: string;
@@ -314,7 +319,11 @@ export default function EmployerDashboard() {
                             <div className="text-sm text-gray-500">{reservation.customerPhone}</div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="text-sm text-gray-500">{reservation.pack.name}</div>
+                            <div className="text-sm text-gray-500">
+                              {reservation.packs
+                                ? reservation.packs.map((p: any) => p?.name || '').filter(Boolean).join(', ')
+                                : reservation.pack?.name || ''}
+                            </div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="text-sm text-gray-500">{reservation.date}</div>

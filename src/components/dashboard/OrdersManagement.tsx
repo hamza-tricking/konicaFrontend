@@ -15,17 +15,20 @@ interface Order {
   date?: string;
   period?: 'morning' | 'evening';
   multiDayPeriods?: {
-    startDate: string;
-    endDate: string;
-    startPeriod: 'morning' | 'evening';
-    endPeriod: 'morning' | 'evening';
+    date: string;
+    period: 'morning' | 'evening';
     description?: string;
   }[];
-  pack: {
+  pack?: {
     _id: string;
     name: string;
     price: number;
   };
+  packs?: Array<{
+    _id: string;
+    name: string;
+    price: number;
+  }>;
   typePhotographie: {
     _id: string;
     name: string;
@@ -335,17 +338,19 @@ export const OrdersManagement: React.FC<OrdersManagementProps> = ({ onNotificati
           <p className="text-sm text-gray-300 mb-2">
             <span className="font-medium">نوع الحجز:</span> حجز متعدد الأيام
           </p>
-          {order.multiDayPeriods.map((period, index) => (
-            <div key={index} className="bg-gray-800 rounded-lg p-2 mb-2 border border-gray-700">
-              <p className="text-xs text-gray-400 mb-1">الفترة {index + 1}</p>
-              <p className="text-xs text-gray-300">
-                <span className="font-medium">من:</span> {formatDate(period.startDate)} {getPeriodText(period.startPeriod)}
-              </p>
-              <p className="text-xs text-gray-300">
-                <span className="font-medium">إلى:</span> {formatDate(period.endDate)} {getPeriodText(period.endPeriod)}
-              </p>
-            </div>
-          ))}
+          <div className="flex flex-wrap gap-1">
+            {order.multiDayPeriods.map((slot, index) => (
+              <span key={index} className="inline-flex items-center gap-1 bg-gray-800 rounded-lg px-2 py-1 text-xs border border-gray-700">
+                <span className="text-gray-400">{index + 1}.</span>
+                <span className="text-gray-200">{formatDate(slot.date)}</span>
+                <span className={`px-1 py-0.5 rounded text-xs font-medium ${
+                  slot.period === 'morning' ? 'bg-yellow-900/50 text-yellow-300' : 'bg-indigo-900/50 text-indigo-300'
+                }`}>
+                  {getPeriodText(slot.period)}
+                </span>
+              </span>
+            ))}
+          </div>
         </div>
       );
     } else {
@@ -444,7 +449,10 @@ export const OrdersManagement: React.FC<OrdersManagementProps> = ({ onNotificati
             {/* Pack & Type */}
             <div className="mb-4">
               <p className="text-sm text-gray-300">
-                <span className="font-medium">الباقة:</span> {order.pack?.name || 'N/A'}
+                <span className="font-medium">الباقة:</span>{' '}
+                {order.packs && order.packs.length > 0
+                  ? order.packs.map((p: any) => p?.name || '').filter(Boolean).join(', ')
+                  : order.pack?.name || 'N/A'}
               </p>
               <p className="text-sm text-gray-300">
                 <span className="font-medium">نوع التصوير:</span> {order.typePhotographie?.name || 'N/A'}

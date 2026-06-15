@@ -9,10 +9,8 @@ import '@/styles/datepicker.css';
 import { MultiDayPeriodsSelector } from './reservation/MultiDayPeriodsSelector';
 
 interface MultiDayPeriod {
-  startDate: string;
-  endDate: string;
-  startPeriod: 'morning' | 'evening';
-  endPeriod: 'morning' | 'evening';
+  date: string;
+  period: 'morning' | 'evening';
   description: string;
 }
 

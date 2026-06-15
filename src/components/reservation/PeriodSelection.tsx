@@ -8,10 +8,8 @@ import { MultiDayPeriodsSelector } from './MultiDayPeriodsSelector';
 import { translateAvailabilityMessage } from '@/utils/availabilityMessages';
 
 interface MultiDayPeriod {
-  startDate: string;
-  endDate: string;
-  startPeriod: 'morning' | 'evening';
-  endPeriod: 'morning' | 'evening';
+  date: string;
+  period: 'morning' | 'evening';
   description: string;
 }
 
@@ -231,7 +229,7 @@ export const PeriodSelection: React.FC<PeriodSelectionProps> = ({
             disabled={
               checking || 
               (reservationType === 'single' && (!selectedDate || !selectedPeriod)) ||
-              (reservationType === 'multi_day' && (!multiDayPeriods || multiDayPeriods.length === 0 || multiDayPeriods.some(p => !p.startDate || !p.endDate)))
+              (reservationType === 'multi_day' && (!multiDayPeriods || multiDayPeriods.length === 0 || multiDayPeriods.some(p => !p.date || !p.period)))
             }
             className="w-full px-6 py-3 bg-red-700 text-white rounded-lg hover:bg-red-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 font-medium"
           >

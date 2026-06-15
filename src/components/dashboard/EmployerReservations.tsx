@@ -251,10 +251,14 @@ const EmployerReservations: React.FC<EmployerReservationsProps> = ({
                 )}
 
                 {/* Pack info */}
-                {reservation.pack && (
+                {(reservation.packs || reservation.pack) && (
                   <div className="pt-3 border-t border-white/10">
                     <p className="text-white/60 text-xs mb-1">الباقة</p>
-                    <p className="text-white font-medium text-sm">{reservation.pack.name}</p>
+                    <p className="text-white font-medium text-sm">
+                      {reservation.packs
+                        ? reservation.packs.map((p: any) => p?.name || '').filter(Boolean).join(', ')
+                        : reservation.pack?.name || ''}
+                    </p>
                   </div>
                 )}
 

@@ -44,13 +44,12 @@ interface ContractData {
   period?: string;
   reservationType?: 'single' | 'multi_day';
   multiDayPeriods?: Array<{
-    startDate: string;
-    endDate: string;
-    startPeriod: 'morning' | 'evening';
-    endPeriod: 'morning' | 'evening';
+    date: string;
+    period: 'morning' | 'evening';
     description: string;
   }>;
-  pack: any;
+  pack?: any;
+  packs?: any[];
   typePhotographie: any;
   teamPreference: string;
   notes?: string;
@@ -63,6 +62,10 @@ interface ContractData {
     price: number;
     quantity: number;
     serviceId?: string;
+  }>;
+  manualCharges?: Array<{
+    name: string;
+    price: number;
   }>;
   invoice: {
     packPrice: number;
@@ -114,7 +117,7 @@ export const generateHTMLContractPDF = async (
         <div style="width: 100%;">
           <div style="height: 2px; background-color: #960018; margin-bottom: 8px;"></div>
           <h3 style="font-size: 15px; letter-spacing: 0.5px; border-bottom: 1px solid #ddd; padding-bottom: 2px; margin: 0 0 6px 0; color: #960018; text-transform: uppercase;">INFORMATIONS CLIENT</h3>
-          <div style="display: grid; grid-template-columns: 1.1fr 1fr 0.9fr; gap: 8px; font-size: 14px; line-height: 1.3;">
+          <div style="display: grid; grid-template-columns: 0.9fr 1.2fr 0.8fr; gap: 8px; font-size: 14px; line-height: 1.3;">
             <div>
               <p style="margin: 3px 0;"><strong>Nom de client:</strong> ${reservationData.customerName}</p>
               <p style="margin: 3px 0;"><strong>Phone:</strong> ${reservationData.customerPhone}</p>
@@ -129,8 +132,8 @@ export const generateHTMLContractPDF = async (
               <p style="margin: 3px 0;"><strong>Lieu:</strong> ${reservationData.location || '...'}</p>
               ${reservationData.reservationType === 'multi_day' && reservationData.multiDayPeriods ? 
                 `<p style="margin: 3px 0;"><strong>Type:</strong> Multi-jours</p>
-                 <div style="font-size: 12px; line-height: 1.4; max-height: 50px; overflow: hidden;">${reservationData.multiDayPeriods.map((period) => 
-                   `${new Date(period.startDate).toLocaleDateString('fr-FR')} - ${new Date(period.endDate).toLocaleDateString('fr-FR')} (${period.startPeriod === 'morning' ? 'Matin' : 'Soir'})${period.description ? ' - ' + period.description : ''}`
+                 <div style="font-size: 12px; line-height: 1.4;">${reservationData.multiDayPeriods.map((period) => 
+                   `${new Date(period.date).toLocaleDateString('fr-FR')} (${period.period === 'morning' ? 'Matin' : 'Soir'})${period.description ? ' - ' + period.description : ''}`
                  ).join('<br>')}</div>` : 
                 `<p style="margin: 3px 0;"><strong>La Date:</strong> ${reservationData.date ? reservationData.date.split('T')[0] : '...'}</p>
                  <p style="margin: 3px 0;"><strong>Période:</strong> ${reservationData.period === 'morning' ? 'Matin' : reservationData.period === 'evening' ? 'Soir' : '...'}</p>`
@@ -142,27 +145,25 @@ export const generateHTMLContractPDF = async (
     }
 
     // Package Details Section
-    if (options.includePackageDetails && reservationData.pack) {
-      htmlContent += `
-        <div style="width: 100%;">
-          <h3 style="font-size: 15px; letter-spacing: 0.5px; border-bottom: 1px solid #ddd; padding-bottom: 2px; margin: 0 0 6px 0; color: #960018; text-transform: uppercase;">DETAILS DE FORFAIT</h3>
-          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; font-size: 14px; line-height: 1.3;">
-            <div>
-              <p style="margin: 4px 0;"><strong>Pack:</strong></p>
-              <p style="margin: 4px 0; color: #333;">${reservationData.pack.name}</p>
-            </div>
-            <div>
-              <p style="margin: 4px 0;"><strong>Type Photo:</strong></p>
-              <p style="margin: 4px 0; color: #333;">${formatFrenchText(reservationData.typePhotographie?.name || 'N/A')}</p>
-            </div>
-            <div>
-              <p style="margin: 4px 0;"><strong>Équipe:</strong></p>
-              <p style="margin: 4px 0; color: #333;">
-                ${reservationData.teamPreference === 'females' ? 'Féminine' :
-                  reservationData.teamPreference === 'males' ? 'Masculine' :
-                  reservationData.teamPreference === 'any' ? 'Peu importe' : reservationData.teamPreference}
-              </p>
-            </div>
+    if (options.includePackageDetails && (reservationData.packs || reservationData.pack)) {
+      const packs = reservationData.packs || (reservationData.pack ? [reservationData.pack] : []);
+      const totalPackPrice = packs.reduce((sum: number, p: any) => sum + (p?.price || 0), 0);
+      packSection = `
+        <div style="margin-bottom: 20px;">
+          <h3 style="color: #2563eb; border-bottom: 2px solid #2563eb; padding-bottom: 8px; margin-bottom: 12px;">📦 Package Details</h3>
+          <div style="padding: 12px; background: #f0fdf4; border-radius: 8px; border: 1px solid #bbf7d0;">
+            ${packs.map((p: any, idx: number) => `
+              <div style="display: flex; justify-content: space-between; align-items: center; ${idx > 0 ? 'border-top: 1px dashed #bbf7d0; padding-top: 8px; margin-top: 8px;' : ''}">
+                <h4 style="margin: 0; color: #16a34a;">${p.name}</h4>
+                <span style="font-size: 16px; font-weight: bold; color: #ea580c;">${p.price} DA</span>
+              </div>
+            `).join('')}
+            ${packs.length > 1 ? `
+              <div style="display: flex; justify-content: space-between; align-items: center; border-top: 2px solid #16a34a; padding-top: 8px; margin-top: 8px;">
+                <strong>Total</strong>
+                <span style="font-size: 18px; font-weight: bold; color: #ea580c;">${totalPackPrice} DA</span>
+              </div>
+            ` : ''}
           </div>
         </div>
       `;
@@ -177,6 +178,21 @@ export const generateHTMLContractPDF = async (
         <div style="width: 100%;">
           <h3 style="font-size: 15px; letter-spacing: 0.5px; border-bottom: 1px solid #ddd; padding-bottom: 2px; margin: 0 0 6px 0; color: #960018; text-transform: uppercase;">SERVICES ADDITIONNELS</h3>
           <p style="font-size: 14px; line-height: 1.3; margin: 0; color: #333;">${servicesList}</p>
+        </div>
+      `;
+    }
+
+    // Manual Charges Section
+    if (reservationData.manualCharges && reservationData.manualCharges.length > 0) {
+      const manualChargesList = reservationData.manualCharges
+        .map((item: any) => `${item.name}: ${item.price} DA`)
+        .join(', ');
+      const manualChargesTotal = reservationData.manualCharges.reduce((total: number, item: any) => total + (item.price || 0), 0);
+      htmlContent += `
+        <div style="width: 100%;">
+          <h3 style="font-size: 15px; letter-spacing: 0.5px; border-bottom: 1px solid #ddd; padding-bottom: 2px; margin: 0 0 6px 0; color: #960018; text-transform: uppercase;">FRAIS MANUELS</h3>
+          <p style="font-size: 14px; line-height: 1.3; margin: 0; color: #333;">${manualChargesList}</p>
+          <p style="font-size: 14px; line-height: 1.3; margin: 4px 0 0 0; color: #555;"><strong>Total frais manuels: ${manualChargesTotal} DA</strong></p>
         </div>
       `;
     }

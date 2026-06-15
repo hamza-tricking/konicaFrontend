@@ -185,10 +185,8 @@ export default function HomePage() {
     if (reservationType === 'multi_day' && multiDayPeriods.length === 0) {
       const defaultDate = selectedDate || new Date().toISOString().split('T')[0];
       setMultiDayPeriods([{
-        startDate: defaultDate,
-        endDate: defaultDate,
-        startPeriod: 'morning',
-        endPeriod: 'evening',
+        date: defaultDate,
+        period: 'morning',
         description: ''
       }]);
     }
@@ -204,7 +202,7 @@ export default function HomePage() {
         return;
       }
     } else if (reservationType === 'multi_day') {
-      if (!multiDayPeriods || multiDayPeriods.length === 0 || multiDayPeriods.some(p => !p.startDate || !p.endDate)) {
+      if (!multiDayPeriods || multiDayPeriods.length === 0 || multiDayPeriods.some(p => !p.date || !p.period)) {
         setAvailabilityResult({
           available: false,
           message: currentLang === 'ar' ? 'يرجى إدخال فترات متعددة صالحة' : 'Veuillez saisir des périodes multiples valides'

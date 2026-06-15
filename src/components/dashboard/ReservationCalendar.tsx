@@ -10,14 +10,17 @@ interface ReservationCalendarProps {
   users?: any[];
 }
 
-const getPackName = (pack: any) => {
-  if (typeof pack === 'object' && pack.name) {
-    return pack.name;
-  } else if (typeof pack === 'string') {
-    return pack;
-  } else {
-    return 'باقة غير محددة';
+const getPackName = (packs: any) => {
+  if (Array.isArray(packs) && packs.length > 0) {
+    return packs.map((p: any) => typeof p === 'object' ? p?.name || '' : p).filter(Boolean).join(', ');
   }
+  if (typeof packs === 'object' && packs?.name) {
+    return packs.name;
+  }
+  if (typeof packs === 'string') {
+    return packs;
+  }
+  return 'باقة غير محددة';
 };
 
 const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
@@ -66,137 +69,50 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
     setSelectedDate(null);
   };
 
+  const getDateUTC = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+
+  const reservationMatchesDate = (reservation: any, date: Date) => {
+    const checkUTC = getDateUTC(date);
+    if (reservation.reservationType === 'multi_day' && reservation.multiDayPeriods) {
+      return reservation.multiDayPeriods.some((slot: any) => {
+        const slotDate = new Date(slot.date);
+        return getDateUTC(slotDate) === checkUTC;
+      });
+    }
+    if (reservation.date) {
+      const resDate = new Date(reservation.date);
+      return getDateUTC(resDate) === checkUTC;
+    }
+    return false;
+  };
+
   const getReservationsForDate = (date: Date) => {
-    const dayReservations = reservations.filter(reservation => {
-      // Handle multi-day reservations
-      if (reservation.reservationType === 'multi_day' && reservation.multiDayPeriods) {
-        return reservation.multiDayPeriods.some((period: any) => {
-          const startDate = new Date(period.startDate);
-          const endDate = new Date(period.endDate);
-
-          // Use UTC comparison for consistent date matching
-          const checkDateUTC = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-          const startUTC = Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-          const endUTC = Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-
-          // Check if the date is within the multi-day period range
-          if (checkDateUTC >= startUTC && checkDateUTC <= endUTC) {
-            return true; // Date is within range, include this reservation
-          }
-          return false;
-        });
-      }
-
-      // Handle single-day reservations using UTC
-      if (reservation.date) {
-        const reservationDate = new Date(reservation.date);
-        const reservationUTC = Date.UTC(reservationDate.getFullYear(), reservationDate.getMonth(), reservationDate.getDate());
-        const checkUTC = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-
-        return checkUTC === reservationUTC;
-      }
-
-      return false;
-    });
-
-    return dayReservations;
+    return reservations.filter(reservation => reservationMatchesDate(reservation, date));
   };
 
   const getActiveReservationsForDate = (date: Date) => {
-    const dayReservations = reservations.filter(reservation => {
-      // Skip cancelled reservations
-      if (reservation.status === 'cancelled') return false;
-
-      // Handle multi-day reservations
-      if (reservation.reservationType === 'multi_day' && reservation.multiDayPeriods) {
-        return reservation.multiDayPeriods.some((period: any) => {
-          const startDate = new Date(period.startDate);
-          const endDate = new Date(period.endDate);
-
-          // Use UTC comparison for consistent date matching
-          const checkDateUTC = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-          const startUTC = Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-          const endUTC = Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-
-          // Check if the date is within the multi-day period range
-          if (checkDateUTC >= startUTC && checkDateUTC <= endUTC) {
-            return true; // Date is within range, include this reservation
-          }
-          return false;
-        });
-      }
-
-      // Handle single-day reservations using UTC
-      if (reservation.date) {
-        const reservationDate = new Date(reservation.date);
-        const reservationUTC = Date.UTC(reservationDate.getFullYear(), reservationDate.getMonth(), reservationDate.getDate());
-        const checkUTC = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-
-        return checkUTC === reservationUTC;
-      }
-
-      return false;
-    });
-
-    return dayReservations;
+    return reservations.filter(reservation =>
+      reservation.status !== 'cancelled' && reservationMatchesDate(reservation, date)
+    );
   };
 
   const getReservedPeriodsForDate = (date: Date) => {
     const reservedPeriods = new Set<string>();
+    const checkUTC = getDateUTC(date);
 
     reservations.forEach(reservation => {
-      // Skip cancelled reservations
       if (reservation.status === 'cancelled') return;
 
-      // Handle multi-day reservations
       if (reservation.reservationType === 'multi_day' && reservation.multiDayPeriods) {
-        reservation.multiDayPeriods.forEach((period: any) => {
-          // Use UTC dates to avoid timezone issues
-          const startDate = new Date(period.startDate);
-          const endDate = new Date(period.endDate);
-
-          // Create UTC date components for consistent comparison
-          const checkDateUTC = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-          const startUTC = Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-          const endUTC = Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-
-          // Check if the date is within the multi-day period range (using UTC)
-          if (checkDateUTC >= startUTC && checkDateUTC <= endUTC) {
-            // Determine which periods are reserved based on the date position
-            if (checkDateUTC === startUTC) {
-              // Start date logic
-              if (period.startPeriod === 'morning') {
-                // If start is morning, reserve both morning and evening
-                reservedPeriods.add('morning');
-                reservedPeriods.add('evening');
-              } else {
-                // If start is evening, reserve only evening
-                reservedPeriods.add('evening');
-              }
-            } else if (checkDateUTC === endUTC) {
-              // End date logic
-              if (period.endPeriod === 'morning') {
-                // If end is morning, reserve only morning
-                reservedPeriods.add('morning');
-              } else {
-                // If end is evening, reserve both morning and evening
-                reservedPeriods.add('morning');
-                reservedPeriods.add('evening');
-              }
-            } else {
-              // Middle dates: reserve both periods
-              reservedPeriods.add('morning');
-              reservedPeriods.add('evening');
-            }
+        reservation.multiDayPeriods.forEach((slot: any) => {
+          const slotDate = new Date(slot.date);
+          if (getDateUTC(slotDate) === checkUTC) {
+            reservedPeriods.add(slot.period);
           }
         });
       } else if (reservation.date) {
-        // Handle single-day reservations using UTC
-        const reservationDate = new Date(reservation.date);
-        const reservationUTC = Date.UTC(reservationDate.getFullYear(), reservationDate.getMonth(), reservationDate.getDate());
-        const checkUTC = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-
-        if (checkUTC === reservationUTC) {
+        const resDate = new Date(reservation.date);
+        if (getDateUTC(resDate) === checkUTC) {
           reservedPeriods.add(reservation.period);
         }
       }
@@ -417,47 +333,13 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
 
                       // Find a reservation that matches this period
                       const matchingReservation = uniqueReservations.find(res => {
-                        if (res.reservationType === 'multi_day') {
+                        if (res.reservationType === 'multi_day' && res.multiDayPeriods) {
                           return res.multiDayPeriods.some((p: any) => {
-                            const startDate = new Date(p.startDate);
-                            const endDate = new Date(p.endDate);
-                            // Use UTC comparison for consistent date matching
-                            const checkDateUTC = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-                            const startUTC = Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-                            const endUTC = Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-
-                            if (checkDateUTC >= startUTC && checkDateUTC <= endUTC) {
-                              const isStartDate = checkDateUTC === startUTC;
-                              const isEndDate = checkDateUTC === endUTC;
-
-                              if (isStartDate) {
-                                // Start date logic
-                                if (p.startPeriod === 'morning') {
-                                  // If start is morning, both periods are valid
-                                  return period === 'morning' || period === 'evening';
-                                } else {
-                                  // If start is evening, only evening is valid
-                                  return period === 'evening';
-                                }
-                              } else if (isEndDate) {
-                                // End date logic
-                                if (p.endPeriod === 'morning') {
-                                  // If end is morning, only morning is valid
-                                  return period === 'morning';
-                                } else {
-                                  // If end is evening, both periods are valid
-                                  return period === 'morning' || period === 'evening';
-                                }
-                              } else {
-                                // Middle dates: both periods are valid
-                                return period === 'morning' || period === 'evening';
-                              }
-                            }
-                            return false;
+                            const slotDate = new Date(p.date);
+                            return getDateUTC(slotDate) === getDateUTC(date) && p.period === period;
                           });
-                        } else {
-                          return res.period === period;
                         }
+                        return res.period === period;
                       });
 
                       return (
@@ -577,7 +459,16 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({
                       {reservation.customerName}
                     </div>
                     <div className="text-sm text-white/60">
-                      📦 {getPackName(reservation.pack)} • ⏰ {getPeriodText(reservation.period)}
+                      📦 {getPackName(reservation.packs || reservation.pack)} • ⏰ {reservation.reservationType === 'multi_day'
+                        ? (() => {
+                            const slot = reservation.multiDayPeriods?.find((s: any) => {
+                              const slotDate = new Date(s.date);
+                              return getDateUTC(slotDate) === getDateUTC(selectedDate);
+                            });
+                            return slot ? getPeriodText(slot.period) : getPeriodText(reservation.period);
+                          })()
+                        : getPeriodText(reservation.period)
+                      }
                     </div>
                   </div>
                   <span className={`px-2 py-1 rounded-full text-xs border ${getStatusColor(reservation.status)}`}>

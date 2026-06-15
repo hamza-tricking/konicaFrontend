@@ -15,13 +15,13 @@ interface Invoice {
 interface InvoiceSummaryProps {
   lang?: ReservationLang;
   invoice: Invoice;
-  selectedPackName?: string;
+  selectedPackNames?: string[];
 }
 
 export const InvoiceSummary: React.FC<InvoiceSummaryProps> = ({
   lang = 'fr',
   invoice,
-  selectedPackName,
+  selectedPackNames,
 }) => {
   const { invoice: t, currency } = getReservationT(lang);
 
@@ -30,10 +30,12 @@ export const InvoiceSummary: React.FC<InvoiceSummaryProps> = ({
       <h3 className="text-xl font-bold mb-4">{t.title}</h3>
 
       <div className="space-y-3">
-        {selectedPackName && (
+        {selectedPackNames && selectedPackNames.length > 0 && (
           <div className="flex justify-between">
             <span>{t.selectedPack}</span>
-            <span className="font-semibold">{selectedPackName}</span>
+            <span className="font-semibold text-right">
+              {selectedPackNames.join(', ')}
+            </span>
           </div>
         )}
 

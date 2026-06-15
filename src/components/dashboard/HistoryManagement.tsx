@@ -65,10 +65,6 @@ const HistoryManagement: React.FC<HistoryManagementProps> = ({ userRole, token }
       'multiDayPeriods.0': 'فترة متعددة الأيام',
       'multiDayPeriods.1': 'فترة متعددة الأيام 2',
       'multiDayPeriods.2': 'فترة متعددة الأيام 3',
-      startDate: 'تاريخ البدء',
-      endDate: 'تاريخ الانتهاء',
-      startPeriod: 'فترة البدء',
-      endPeriod: 'فترة الانتهاء',
       description: 'الوصف',
       pack: '💰 الباقات',
       reservationType: '📅 نوع الحجز',
@@ -120,12 +116,10 @@ const HistoryManagement: React.FC<HistoryManagementProps> = ({ userRole, token }
       }
       
       // Handle date objects with period
-      if (value.startDate && value.endDate) {
-        const start = format(new Date(value.startDate), 'dd/MM/yyyy', { locale: ar });
-        const end = format(new Date(value.endDate), 'dd/MM/yyyy', { locale: ar });
-        const startPeriod = value.startPeriod === 'morning' ? 'صباحاً' : value.startPeriod === 'evening' ? 'مساءً' : value.startPeriod;
-        const endPeriod = value.endPeriod === 'morning' ? 'صباحاً' : value.endPeriod === 'evening' ? 'مساءً' : value.endPeriod;
-        return `${start} (${startPeriod}) - ${end} (${endPeriod})`;
+      if (value.date && value.period) {
+        const d = format(new Date(value.date), 'dd/MM/yyyy', { locale: ar });
+        const p = value.period === 'morning' ? 'صباحاً' : value.period === 'evening' ? 'مساءً' : value.period;
+        return `${d} (${p})`;
       }
       
       // Handle MongoDB ObjectId (check if it looks like an ObjectId)

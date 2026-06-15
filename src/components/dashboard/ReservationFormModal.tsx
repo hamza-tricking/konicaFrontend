@@ -28,13 +28,11 @@ interface ReservationFormModalProps {
     period: string;
     reservationType: string;
     multiDayPeriods?: Array<{
-      startDate: string;
-      endDate: string;
-      startPeriod: 'morning' | 'evening';
-      endPeriod: 'morning' | 'evening';
+      date: string;
+      period: 'morning' | 'evening';
       description: string;
     }>;
-    pack: string;
+    packs: string[];
     typePhotographie: string;
     teamPreference: string;
     assignedEmployer: string;
@@ -49,6 +47,10 @@ interface ReservationFormModalProps {
       quantity: number;
       serviceId?: string;
       _id?: string;
+    }>;
+    manualCharges?: Array<{
+      name: string;
+      price: number;
     }>;
   };
   onFormDataChange: (data: any) => void;
@@ -82,6 +84,10 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
   // Additional services state
   const [extraServices, setExtraServices] = useState<any[]>([]);
   const [additionalItems, setAdditionalItems] = useState<any[]>([]);
+  const [manualCharges, setManualCharges] = useState<any[]>([]);
+
+  // Pack selector state
+  const [showPackSelector, setShowPackSelector] = useState(false);
 
   // Availability check state
   const [checkingAvailability, setCheckingAvailability] = useState(false);
@@ -115,6 +121,14 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
     }
   }, [formData.additionalItems, show]);
 
+  // Sync manualCharges with formData when it changes (for editing)
+  useEffect(() => {
+    if (show && formData.manualCharges) {
+      const charges = formData.manualCharges || [];
+      setManualCharges(charges);
+    }
+  }, [formData.manualCharges, show]);
+
   // Reset additionalItems when modal opens/closes
   useEffect(() => {
     if (!show) {
@@ -122,6 +136,50 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
       setAvailabilityResult(null);
     }
   }, [show]);
+
+  // Pack handlers
+  const handleAddPack = (packId: string) => {
+    if (!formData.packs.includes(packId)) {
+      const newPacks = [...formData.packs, packId];
+      const selectedPack = packs.find(p => p._id === packId);
+      const currentPackPrice = parseFloat(formData.packPrice) || 0;
+      const newPackPrice = currentPackPrice + (selectedPack ? selectedPack.price : 0);
+      onFormDataChange({
+        ...formData,
+        packs: newPacks,
+        packPrice: newPackPrice.toString()
+      });
+    }
+    setShowPackSelector(false);
+  };
+
+  const handleRemovePack = (packId: string) => {
+    const newPacks = formData.packs.filter(id => id !== packId);
+    const removedPack = packs.find(p => p._id === packId);
+    const currentPackPrice = parseFloat(formData.packPrice) || 0;
+    const newPackPrice = Math.max(0, currentPackPrice - (removedPack ? removedPack.price : 0));
+    onFormDataChange({
+      ...formData,
+      packs: newPacks,
+      packPrice: newPackPrice.toString()
+    });
+  };
+
+  // Sync packPrice with packs when packs data changes from outside (e.g. editing)
+  useEffect(() => {
+    if (formData.packs && formData.packs.length > 0) {
+      const totalPrice = formData.packs.reduce((sum, packId) => {
+        const pack = packs.find(p => p._id === packId);
+        return sum + (pack ? pack.price : 0);
+      }, 0);
+      if (totalPrice !== (parseFloat(formData.packPrice) || 0)) {
+        onFormDataChange({
+          ...formData,
+          packPrice: totalPrice.toString()
+        });
+      }
+    }
+  }, [packs]);
 
   // Check availability function
   const checkAvailability = async () => {
@@ -246,6 +304,26 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
     }
   };
 
+  // Manual charges handlers
+  const handleAddManualCharge = () => {
+    const newCharges = [...manualCharges, { name: '', price: 0 }];
+    setManualCharges(newCharges);
+    onFormDataChange({ ...formData, manualCharges: newCharges });
+  };
+
+  const handleUpdateManualCharge = (index: number, field: string, value: any) => {
+    const updatedCharges = [...manualCharges];
+    updatedCharges[index] = { ...updatedCharges[index], [field]: field === 'price' ? parseFloat(value) || 0 : value };
+    setManualCharges(updatedCharges);
+    onFormDataChange({ ...formData, manualCharges: updatedCharges });
+  };
+
+  const handleRemoveManualCharge = (index: number) => {
+    const updatedCharges = manualCharges.filter((_, i) => i !== index);
+    setManualCharges(updatedCharges);
+    onFormDataChange({ ...formData, manualCharges: updatedCharges });
+  };
+
   // Helper function to format date for input display (YYYY-MM-DD to DD/MM/YYYY)
   const formatDateForInput = (dateString: string) => {
     if (!dateString) return '';
@@ -278,7 +356,8 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
     const packPrice = parseFloat(formData.packPrice) || 0;
     const additionalCharges = parseFloat(formData.additionalCharges) || 0;
     const discount = parseFloat(formData.discount) || 0;
-    return Math.max(0, packPrice + additionalCharges - discount);
+    const manualChargesTotal = (formData.manualCharges || []).reduce((total, c) => total + (c.price || 0), 0);
+    return Math.max(0, packPrice + additionalCharges + manualChargesTotal - discount);
   };
 
   const calculateRemaining = () => {
@@ -315,7 +394,7 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
           hallName: formData.hallName,
           date: formData.date,
           period: formData.period,
-          pack: formData.pack,
+          packs: formData.packs,
           typePhotographie: formData.typePhotographie,
           teamPreference: formData.teamPreference,
           assignedEmployers: formData.assignedEmployer 
@@ -323,6 +402,7 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
             : [],
           notes: formData.notes,
           additionalItems: formData.additionalItems || [],
+          manualCharges: formData.manualCharges || [],
           invoice: {
             packPrice: parseFloat(formData.packPrice) || 0,
             additionalCharges: parseFloat(formData.additionalCharges) || 0,
@@ -408,13 +488,11 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
         period: formData.period,
         reservationType: formData.reservationType as 'single' | 'multi_day' | undefined,
         multiDayPeriods: formData.multiDayPeriods as Array<{
-          startDate: string;
-          endDate: string;
-          startPeriod: 'morning' | 'evening';
-          endPeriod: 'morning' | 'evening';
+          date: string;
+          period: 'morning' | 'evening';
           description: string;
         }> | undefined,
-        pack: packs.find(p => p._id === formData.pack),
+        packs: (formData.packs || []).map(id => packs.find(p => p._id === id)).filter(Boolean),
         typePhotographie: eventTypes.find(t => t._id === formData.typePhotographie),
         teamPreference: formData.teamPreference,
         notes: formData.notes,
@@ -423,6 +501,7 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
         brideName: formData.brideName,
         hallName: formData.hallName,
         additionalItems: formData.additionalItems || [],
+        manualCharges: formData.manualCharges || [],
         invoice: {
           packPrice: parseFloat(formData.packPrice) || 0,
           additionalCharges: parseFloat(formData.additionalCharges) || 0,
@@ -747,40 +826,81 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
           </div>
               
               <div>
-                <label className="block text-xs sm:text-sm font-semibold text-white mb-1 sm:mb-2" style={{ color: 'white' }}>
-                  الباقة *
+                <label className="block mt-2 text-xs sm:text-sm font-semibold text-white mb-1 sm:mb-2" style={{ color: 'white' }}>
+                  الباقات *
                 </label>
-                <select
-                  required
-                  value={formData.pack || ''}
-                  onChange={(e) => {
-                    const packId = e.target.value;
-                    const selectedPack = packs.find(p => p._id === packId);
-                    
-                    // Update both pack and packPrice in a single call
-                    const updates: Record<string, string> = {
-                      pack: packId
-                    };
-                    
-                    if (selectedPack) {
-                      updates.packPrice = selectedPack.price.toString();
-                    }
-                    
-                    handleMultipleChanges(updates);
-                  }}
-                  className="w-full px-4 py-3 bg-gray-800/50 border border-white/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all duration-200 text-white"
-                >
-                  <option value="">اختر الباقة</option>
-                  {packs && packs.length > 0 ? (
-                    packs.map((pack) => (
-                      <option key={pack._id} value={pack._id.toString()}>
-                        {pack.name} - DA {pack.price}
-                      </option>
-                    ))
-                  ) : (
-                    <option value="" disabled>لا توجد باقات متاحة</option>
+                
+                {/* Selected packs as tags */}
+                {formData.packs && formData.packs.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    {formData.packs.map((packId) => {
+                      const pack = packs.find(p => p._id === packId);
+                      if (!pack) return null;
+                      return (
+                        <span
+                          key={packId}
+                          className="inline-flex items-center gap-2 bg-red-700/80 text-white px-3 py-1.5 rounded-full text-sm font-medium"
+                        >
+                          {pack.name} (DA {pack.price})
+                          <button
+                            type="button"
+                            onClick={() => handleRemovePack(packId)}
+                            className="hover:bg-red-800 rounded-full p-0.5 transition-colors"
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Add pack button / selector */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setShowPackSelector(!showPackSelector)}
+                    className="w-full px-4 py-3 bg-gray-800/50 border border-dashed border-white/30 rounded-xl hover:border-blue-500/50 hover:bg-blue-500/10 transition-all duration-200 text-white/60 hover:text-blue-400 flex items-center justify-center gap-2"
+                  >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                    </svg>
+                    إضافة باقة
+                  </button>
+
+                  {/* Pack dropdown */}
+                  {showPackSelector && (
+                    <div className="absolute z-50 mt-2 w-full bg-gray-800 border border-white/20 rounded-xl shadow-2xl max-h-60 overflow-y-auto">
+                      {packs && packs.length > 0 ? (
+                        packs
+                          .filter(p => !formData.packs.includes(p._id))
+                          .map((pack) => (
+                            <button
+                              key={pack._id}
+                              type="button"
+                              onClick={() => handleAddPack(pack._id)}
+                              className="w-full text-right px-4 py-3 hover:bg-white/10 text-white transition-colors border-b border-white/10 last:border-b-0 flex items-center justify-between"
+                            >
+                              <span className="font-medium">{pack.name}</span>
+                              <span className="text-blue-400 text-sm">DA {pack.price}</span>
+                            </button>
+                          ))
+                      ) : (
+                        <div className="p-4 text-white/40 text-center text-sm">
+                          لا توجد باقات متاحة
+                        </div>
+                      )}
+                      {packs && packs.length > 0 && packs.filter(p => !formData.packs.includes(p._id)).length === 0 && (
+                        <div className="p-4 text-white/40 text-center text-sm">
+                          تم اختيار جميع الباقات
+                        </div>
+                      )}
+                    </div>
                   )}
-                </select>
+                </div>
+
                 {(!packs || packs.length === 0) && (
                   <p className="text-xs text-red-400 mt-1">
                     لا توجد باقات متاحة. الرجاء إضافة باقات أولاً.
@@ -788,7 +908,7 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
                 )}
               </div>
               <div>
-                <label className="block text-xs sm:text-sm font-semibold text-white mb-1 sm:mb-2" style={{ color: 'white' }}>
+                <label className="block text-xs mt-2 sm:text-sm font-semibold text-white mb-1 sm:mb-2" style={{ color: 'white' }}>
                   نوع التصوير *
                 </label>
                 <select
@@ -815,7 +935,7 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
                 )}
               </div>
               <div>
-                <label className="block text-xs sm:text-sm font-semibold text-white/80 mb-1 sm:mb-2">
+                <label className="block text-xs sm:text-sm mt-2 font-semibold text-white/80 mb-1 sm:mb-2">
                   تفضيل الفريق *
                 </label>
                 <select
@@ -831,7 +951,7 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-xs sm:text-sm font-semibold text-white/80 mb-1 sm:mb-2">
+                <label className="block text-xs sm:text-sm mt-2 font-semibold text-white/80 mb-1 sm:mb-2">
                   الموظفين المسؤولين
                 </label>
                 <div className="max-h-40 overflow-y-auto border border-white/20 rounded-xl p-4 bg-gradient-to-br from-gray-800/50 to-gray-900/50 shadow-inner">
@@ -934,7 +1054,7 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
                         <div className="flex items-center justify-between">
                           <div className="flex items-center space-x-3 space-x-reverse">
                             <div
-                              className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
+                              className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors mr-2 ${
                                 isSelected
                                   ? 'bg-blue-500 border-blue-500'
                                   : 'border-gray-400'
@@ -995,7 +1115,7 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
-                <label className="block text-xs sm:text-sm font-semibold text-white mb-1 sm:mb-2" style={{ color: 'white' }}>
+                <label className="block text-xs mt-2 sm:text-sm font-semibold text-white mb-1 sm:mb-2" style={{ color: 'white' }}>
                   سعر الباقة *
                 </label>
                 <input
@@ -1052,6 +1172,64 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
                   placeholder="0.00"
                 />
               </div>
+            </div>
+            
+            {/* Manual Charges Section */}
+            <div className="mt-4 p-3 sm:p-4 bg-gray-900/30 backdrop-blur-lg rounded-xl border border-white/10">
+              <div className="flex justify-between items-center mb-3">
+                <h5 className="text-sm font-semibold text-white">رسوم يدوية</h5>
+                <button
+                  type="button"
+                  onClick={handleAddManualCharge}
+                  className="text-xs px-3 py-1.5 bg-blue-600/30 hover:bg-blue-600/50 text-blue-300 rounded-lg transition-all duration-200 border border-blue-500/30"
+                >
+                  + إضافة رسم
+                </button>
+              </div>
+              {manualCharges.length > 0 ? (
+                <div className="space-y-2">
+                  {manualCharges.map((charge, index) => (
+                    <div key={index} className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        value={charge.name}
+                        onChange={(e) => handleUpdateManualCharge(index, 'name', e.target.value)}
+                        placeholder="اسم الرسم"
+                        className="w-full sm:flex-1 px-3 py-2 bg-gray-800/50 border border-white/20 rounded-lg text-white text-sm placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                      />
+                      <div className="flex gap-2">
+                        <input
+                          type="number"
+                          min="0"
+                          value={charge.price || ''}
+                          onChange={(e) => handleUpdateManualCharge(index, 'price', e.target.value)}
+                          placeholder="السعر"
+                          className="flex-1 sm:w-28 px-3 py-2 bg-gray-800/50 border border-white/20 rounded-lg text-white text-sm placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveManualCharge(index)}
+                          className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/20 rounded-lg transition-all duration-200 shrink-0"
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  {manualCharges.length > 0 && (
+                    <div className="pt-2 mt-2 border-t border-white/10 flex justify-between items-center">
+                      <span className="text-white/80 text-sm">مجموع الرسوم اليدوية:</span>
+                      <span className="text-blue-400 font-bold text-sm">
+                        {manualCharges.reduce((total, c) => total + (c.price || 0), 0)} DA
+                      </span>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="text-white/40 text-xs">لم تتم إضافة أي رسوم يدوية بعد</p>
+              )}
             </div>
             
             {/* Summary */}
@@ -1121,19 +1299,21 @@ const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
         onGenerateContract={handleContractGeneration}
         loading={contractLoading}
         contractGenerated={contractGenerated}
-        reservationData={{
-          customerName: formData.customerName,
-          customerPhone: formData.customerPhone,
-          customerEmail: formData.customerEmail,
-          date: formData.date,
-          period: formData.period,
-          reservationType: formData.reservationType,
-          multiDayPeriods: formData.multiDayPeriods,
-          pack: packs.find(p => p._id === formData.pack),
-          typePhotographie: eventTypes.find(t => t._id === formData.typePhotographie),
-          teamPreference: formData.teamPreference,
-          notes: formData.notes,
-          invoice: {
+          reservationData={{
+            customerName: formData.customerName,
+            customerPhone: formData.customerPhone,
+            customerEmail: formData.customerEmail,
+            date: formData.date,
+            period: formData.period,
+            reservationType: formData.reservationType,
+            multiDayPeriods: formData.multiDayPeriods,
+        packs: (formData.packs || []).map(id => packs.find(p => p._id === id)).filter(Boolean),
+            typePhotographie: eventTypes.find(t => t._id === formData.typePhotographie),
+            teamPreference: formData.teamPreference,
+            notes: formData.notes,
+            additionalItems: formData.additionalItems || [],
+            manualCharges: formData.manualCharges || [],
+            invoice: {
             packPrice: parseFloat(formData.packPrice) || 0,
             additionalCharges: parseFloat(formData.additionalCharges) || 0,
             discount: parseFloat(formData.discount) || 0,

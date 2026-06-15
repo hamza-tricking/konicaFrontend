@@ -134,16 +134,29 @@ const ContractModal: React.FC<ContractModalProps> = ({
             {/* Package Details Preview */}
             {options.includePackageDetails && (
               <div className="p-3 bg-white rounded-lg border border-green-200">
-                <h5 className="font-medium text-green-600 mb-2">📦 تفاصيل الباقة</h5>
+                <h5 className="font-medium text-green-600 mb-2">📦 تفاصيل الباقات</h5>
                 <div className="space-y-1">
-                  <div className="flex justify-between">
-                    <span className="font-medium">الباقة:</span>
-                    <span className="text-green-600">{reservationData?.pack?.name || 'غير محدد'}</span>
-                  </div>
-                  {reservationData?.pack?.price && (
+                  {reservationData?.packs && reservationData.packs.length > 0 ? (
+                    <>
+                      {reservationData.packs.map((p: any, idx: number) => (
+                        <div key={idx} className="flex justify-between">
+                          <span className="font-medium">{p?.name || 'باقة'}</span>
+                          {p?.price && <span className="font-semibold text-orange-600">{p.price} د.ج</span>}
+                        </div>
+                      ))}
+                      {reservationData.packs.length > 1 && (
+                        <div className="flex justify-between border-t border-green-200 pt-1 mt-1">
+                          <span className="font-medium">المجموع:</span>
+                          <span className="font-semibold text-orange-600">
+                            {reservationData.packs.reduce((sum: number, p: any) => sum + (p?.price || 0), 0)} د.ج
+                          </span>
+                        </div>
+                      )}
+                    </>
+                  ) : (
                     <div className="flex justify-between">
-                      <span className="font-medium">سعر الباقة:</span>
-                      <span className="font-semibold text-orange-600">{reservationData.pack.price} د.ج</span>
+                      <span className="font-medium">الباقة:</span>
+                      <span className="text-green-600">{reservationData?.pack?.name || 'غير محدد'}</span>
                     </div>
                   )}
                   {reservationData?.typePhotographie?.name && (
@@ -169,9 +182,9 @@ const ContractModal: React.FC<ContractModalProps> = ({
                       <div className="font-medium text-blue-700 mb-2">الفترات المتعددة:</div>
                       {reservationData.multiDayPeriods.map((period: any, index: number) => (
                         <div key={index} className="text-sm text-gray-700 mb-1">
-                          • {new Date(period.startDate).toLocaleDateString('ar-DZ')} - {new Date(period.endDate).toLocaleDateString('ar-DZ')}
+                          • {new Date(period.date).toLocaleDateString('ar-DZ')}
                           <span className="mr-2 text-blue-600">
-                            ({period.startPeriod === 'morning' ? 'صباح' : 'مساء'} - {period.endPeriod === 'morning' ? 'صباح' : 'مساء'})
+                            ({period.period === 'morning' ? 'صباح' : 'مساء'})
                           </span>
                           {period.description && <span className="text-gray-500">- {period.description}</span>}
                         </div>
@@ -205,6 +218,17 @@ const ContractModal: React.FC<ContractModalProps> = ({
                     <span className="font-medium">رسوم إضافية:</span>
                     <span>{reservationData.invoice.additionalCharges} د.ج</span>
                   </div>
+                  {reservationData.manualCharges && reservationData.manualCharges.length > 0 && (
+                    <div className="border-t border-orange-100 pt-1 mt-1">
+                      <div className="font-medium text-orange-700 mb-1 text-xs">رسوم يدوية:</div>
+                      {reservationData.manualCharges.map((charge: any, i: number) => (
+                        <div key={i} className="flex justify-between text-sm pr-3">
+                          <span>{charge.name}</span>
+                          <span>{charge.price} د.ج</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <span className="font-medium">الخصم:</span>
                     <span>{reservationData.invoice.discount} د.ج</span>

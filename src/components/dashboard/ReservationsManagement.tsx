@@ -213,10 +213,8 @@ const ReservationsManagement: React.FC<ReservationsManagementProps> = ({
         period: r.period,
         reservationType: r.reservationType as 'single' | 'multi_day' | undefined,
         multiDayPeriods: r.multiDayPeriods as Array<{
-          startDate: string;
-          endDate: string;
-          startPeriod: 'morning' | 'evening';
-          endPeriod: 'morning' | 'evening';
+          date: string;
+          period: 'morning' | 'evening';
           description: string;
         }> | undefined,
         pack: r.pack,
@@ -228,11 +226,12 @@ const ReservationsManagement: React.FC<ReservationsManagementProps> = ({
         brideName: r.brideName,
         hallName: r.hallName,
         additionalItems: r.additionalItems || [],
+        manualCharges: r.manualCharges || [],
         invoice: {
           packPrice: r.invoice?.packPrice || 0,
           additionalCharges: r.invoice?.additionalCharges || 0,
           discount: r.invoice?.discount || 0,
-          totalPrice: (r.invoice?.packPrice || 0) + (r.invoice?.additionalCharges || 0) - (r.invoice?.discount || 0),
+          totalPrice: r.invoice?.totalPrice || 0,
           paidAmount: r.invoice?.paidAmount || 0,
           remainingAmount: r.invoice?.remainingAmount || 0,
         },
@@ -305,10 +304,19 @@ const ReservationsManagement: React.FC<ReservationsManagementProps> = ({
     }
   };
 
+  // Helper to get the effective date for sorting/filtering (handles multi-day)
+  const getReservationSortDate = (reservation: any): Date => {
+    if (reservation.reservationType === 'multi_day' && reservation.multiDayPeriods?.length > 0) {
+      return new Date(reservation.multiDayPeriods[0].date);
+    }
+    return new Date(reservation.date);
+  };
+
   // Filter reservations
   const filteredReservations = reservations
     .filter(reservation => {
-      const matchesStatus = filterStatus === 'all' || reservation.status === filterStatus || (filterStatus === 'past' && new Date(reservation.date).setHours(0, 0, 0, 0) < new Date().setHours(0, 0, 0, 0));
+      const reservationDate = getReservationSortDate(reservation).setHours(0, 0, 0, 0);
+      const matchesStatus = filterStatus === 'all' || reservation.status === filterStatus || (filterStatus === 'past' && reservationDate < new Date().setHours(0, 0, 0, 0));
       const matchesSearch = searchTerm === '' || 
         reservation.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         reservation.customerPhone.includes(searchTerm) ||
@@ -318,8 +326,8 @@ const ReservationsManagement: React.FC<ReservationsManagementProps> = ({
     })
     .sort((a, b) => {
       const now = new Date().setHours(0, 0, 0, 0);
-      const dateA = new Date(a.date).getTime();
-      const dateB = new Date(b.date).getTime();
+      const dateA = getReservationSortDate(a).getTime();
+      const dateB = getReservationSortDate(b).getTime();
       const aIsPast = dateA < now;
       const bIsPast = dateB < now;
 
@@ -460,30 +468,28 @@ const ReservationsManagement: React.FC<ReservationsManagementProps> = ({
                         <>
                           <div className="text-white/80 text-sm">
                             {reservation.multiDayPeriods && reservation.multiDayPeriods.length > 0 ? (
-                              (() => {
-                                const firstPeriod = reservation.multiDayPeriods[0];
-                                const lastPeriod = reservation.multiDayPeriods[reservation.multiDayPeriods.length - 1];
-                                return firstPeriod.startDate === lastPeriod.endDate 
-                                  ? formatDate(firstPeriod.startDate)
-                                  : `${formatDate(firstPeriod.startDate)} - ${formatDate(lastPeriod.endDate)}`;
-                              })()
+                              <div className="flex flex-col gap-1">
+                                {reservation.multiDayPeriods.map((slot: any, idx: number) => (
+                                  <div key={idx} className="flex items-center gap-1">
+                                    <span className="text-blue-400 text-xs">•</span>
+                                    <span>{formatDate(slot.date)}</span>
+                                    <span className={`text-xs px-1.5 py-0.5 rounded ${
+                                      slot.period === 'morning' ? 'bg-yellow-500/20 text-yellow-300' : 'bg-indigo-500/20 text-indigo-300'
+                                    }`}>
+                                      {getPeriodText(slot.period)}
+                                    </span>
+                                    {slot.description && (
+                                      <span className="text-xs text-white/40 truncate max-w-[80px]">({slot.description})</span>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
                             ) : (
                               'غير محدد'
                             )}
                           </div>
-                          <div className="text-xs text-white/50">
-                            {reservation.multiDayPeriods && reservation.multiDayPeriods.length > 0 ? (
-                              (() => {
-                                const firstPeriod = reservation.multiDayPeriods[0];
-                                const lastPeriod = reservation.multiDayPeriods[reservation.multiDayPeriods.length - 1];
-                                return `${getPeriodText(firstPeriod.startPeriod)} - ${getPeriodText(lastPeriod.endPeriod)}`;
-                              })()
-                            ) : (
-                              'غير محدد'
-                            )}
-                          </div>
-                          <div className="text-xs text-blue-400">
-                            {reservation.multiDayPeriods?.length || 0} فترات
+                          <div className="text-xs text-blue-400 mt-1">
+                            {reservation.multiDayPeriods?.length || 0} مواعيد
                           </div>
                         </>
                       ) : (
@@ -496,7 +502,17 @@ const ReservationsManagement: React.FC<ReservationsManagementProps> = ({
                   </td>
                   <td className="p-3">
                     <div>
-                      <div className="text-white/80 text-sm font-medium">{reservation.pack?.name || 'غير محدد'}</div>
+                      {reservation.packs && reservation.packs.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {reservation.packs.map((pack: any, idx: number) => (
+                            <span key={idx} className="text-white/80 text-sm font-medium">
+                              {pack?.name || 'غير محدد'}{idx < reservation.packs.length - 1 ? ', ' : ''}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-white/80 text-sm font-medium">{reservation.pack?.name || 'غير محدد'}</div>
+                      )}
                       <div className="text-xs text-green-400">{formatPrice(reservation.invoice?.packPrice || 0)}</div>
                     </div>
                   </td>

@@ -220,6 +220,7 @@ export const generateArabicContractPDF = async (
       date: reservationData.date,
       period: reservationData.period,
       pack: reservationData.pack,
+      packs: reservationData.packs,
       typePhotographie: reservationData.typePhotographie,
       teamPreference: reservationData.teamPreference,
       notes: reservationData.notes,

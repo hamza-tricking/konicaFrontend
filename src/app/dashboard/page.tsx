@@ -109,10 +109,8 @@ interface Reservation {
   period: string;
   reservationType: 'single' | 'multi_day';
   multiDayPeriods?: Array<{
-    startDate: string;
-    endDate: string;
-    startPeriod: 'morning' | 'evening';
-    endPeriod: 'morning' | 'evening';
+    date: string;
+    period: 'morning' | 'evening';
     description: string;
   }>;
   pack: any;
@@ -231,7 +229,7 @@ export default function Dashboard() {
     period: '',
     reservationType: 'single',
     multiDayPeriods: [],
-    pack: '',
+    packs: [],
     typePhotographie: '',
     teamPreference: '',
     assignedEmployer: '',
@@ -240,7 +238,8 @@ export default function Dashboard() {
     additionalCharges: '',
     discount: '',
     paidAmount: '',
-    additionalItems: []
+    additionalItems: [],
+    manualCharges: []
   });
   const [notification, setNotification] = useState<{
     show: boolean;
@@ -619,7 +618,7 @@ export default function Dashboard() {
   const recentActivities = reservations.slice(0, 4).map((reservation: any, index: number) => ({
     id: index + 1,
     title: reservation.status === 'confirmed' ? 'حجز مؤكد' : 'حجز جديد',
-    subtitle: `${reservation.customerName || reservation.groomName} - ${reservation.pack?.name || reservation.typePhotographie?.name}`,
+    subtitle: `${reservation.customerName || reservation.groomName} - ${reservation.packs ? reservation.packs.map((p: any) => p?.name).filter(Boolean).join(', ') : reservation.pack?.name || reservation.typePhotographie?.name}`,
     time: 'منذ دقائق',
     color: reservation.status === 'confirmed' ? 'bg-green-500' : 'bg-blue-500'
   }));
@@ -1359,7 +1358,7 @@ export default function Dashboard() {
         period: reservationFormData.period,
         reservationType: reservationFormData.reservationType,
         multiDayPeriods: reservationFormData.multiDayPeriods,
-        pack: reservationFormData.pack,
+        packs: reservationFormData.packs,
         typePhotographie: reservationFormData.typePhotographie,
         teamPreference: reservationFormData.teamPreference,
         assignedEmployers: reservationFormData.assignedEmployer
@@ -1367,6 +1366,7 @@ export default function Dashboard() {
           : [],
         notes: reservationFormData.notes,
         additionalItems: reservationFormData.additionalItems || [],
+        manualCharges: reservationFormData.manualCharges || [],
       };
 
 
@@ -1501,7 +1501,7 @@ export default function Dashboard() {
           period: '',
           reservationType: 'single',
           multiDayPeriods: [],
-          pack: '',
+          packs: [],
           typePhotographie: '',
           teamPreference: '',
           assignedEmployer: '',
@@ -1510,7 +1510,8 @@ export default function Dashboard() {
           additionalCharges: '',
           discount: '',
           paidAmount: '',
-          additionalItems: []
+          additionalItems: [],
+          manualCharges: []
         });
         setEditingReservation(null);
         setShowReservationForm(false);
@@ -1569,7 +1570,13 @@ export default function Dashboard() {
       period: reservation.period || '',
       reservationType: reservation.reservationType || 'single',
       multiDayPeriods: reservation.multiDayPeriods || [],
-      pack: reservation.pack?._id || reservation.pack || '',
+      packs: reservation.packs
+        ? (Array.isArray(reservation.packs)
+            ? reservation.packs.map((p: any) => (typeof p === 'object' ? p._id : p))
+            : [typeof reservation.packs === 'object' ? reservation.packs._id : reservation.packs])
+        : reservation.pack
+          ? [typeof reservation.pack === 'object' ? reservation.pack._id : reservation.pack]
+          : [],
       typePhotographie: reservation.typePhotographie?._id || reservation.typePhotographie || '',
       teamPreference: reservation.teamPreference || '',
       assignedEmployer: employerIds,
@@ -1578,7 +1585,8 @@ export default function Dashboard() {
       additionalCharges: reservation.invoice?.additionalCharges?.toString() || '',
       discount: reservation.invoice?.discount?.toString() || '',
       paidAmount: reservation.invoice?.paidAmount?.toString() || '',
-      additionalItems: reservation.additionalItems || []
+      additionalItems: reservation.additionalItems || [],
+      manualCharges: reservation.manualCharges || []
     };
 
     // Set form data and show modal
@@ -1604,7 +1612,7 @@ export default function Dashboard() {
       period: '',
       reservationType: 'single',
       multiDayPeriods: [],
-      pack: '',
+      packs: [],
       typePhotographie: '',
       teamPreference: '',
       assignedEmployer: '',
@@ -1613,7 +1621,8 @@ export default function Dashboard() {
       additionalCharges: '',
       discount: '',
       paidAmount: '',
-      additionalItems: []
+      additionalItems: [],
+      manualCharges: []
     });
 
     setShowReservationForm(true);
@@ -1637,7 +1646,7 @@ export default function Dashboard() {
       period: '',
       reservationType: 'single',
       multiDayPeriods: [],
-      pack: '',
+      packs: [],
       typePhotographie: '',
       teamPreference: '',
       assignedEmployer: '',
@@ -1646,9 +1655,9 @@ export default function Dashboard() {
       additionalCharges: '',
       discount: '',
       paidAmount: '',
-      additionalItems: []
+      additionalItems: [],
+      manualCharges: []
     });
-
     setShowReservationForm(true);
   };
 
@@ -1672,7 +1681,13 @@ export default function Dashboard() {
       period: order.period || '',
       reservationType: order.reservationType || 'single',
       multiDayPeriods: order.multiDayPeriods || [],
-      pack: order.pack?._id || order.pack || '',
+      packs: order.packs
+        ? (Array.isArray(order.packs)
+            ? order.packs.map((p: any) => (typeof p === 'object' ? p._id : p))
+            : [typeof order.packs === 'object' ? order.packs._id : order.packs])
+        : order.pack
+          ? [typeof order.pack === 'object' ? order.pack._id : order.pack]
+          : [],
       typePhotographie: order.typePhotographie?._id || order.typePhotographie || '',
       teamPreference: order.teamPreference || '',
       assignedEmployer: '',
@@ -1681,7 +1696,8 @@ export default function Dashboard() {
       additionalCharges: order.invoice?.additionalCharges?.toString() || '',
       discount: order.invoice?.discount?.toString() || '',
       paidAmount: order.invoice?.paidAmount?.toString() || '',
-      additionalItems: order.additionalItems || []
+      additionalItems: order.additionalItems || [],
+      manualCharges: order.manualCharges || []
     });
 
     // Set editingReservation to null to indicate this is a new reservation from order
@@ -2145,7 +2161,7 @@ export default function Dashboard() {
             period: '',
             reservationType: 'single',
             multiDayPeriods: [],
-            pack: '',
+            packs: [],
             typePhotographie: '',
             teamPreference: '',
             assignedEmployer: '',
@@ -2154,7 +2170,8 @@ export default function Dashboard() {
             additionalCharges: '',
             discount: '',
             paidAmount: '',
-            additionalItems: []
+            additionalItems: [],
+            manualCharges: []
           });
         }}
         onSubmit={handleReservationSubmit}

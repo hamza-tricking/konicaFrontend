@@ -83,6 +83,12 @@ interface ReservationData {
   customerEmail?: string;
   date: string;
   period: string;
+  reservationType?: 'single' | 'multi_day';
+  multiDayPeriods?: Array<{
+    date: string;
+    period: 'morning' | 'evening';
+    description: string;
+  }>;
   pack: any;
   typePhotographie: any;
   teamPreference: string;
@@ -158,8 +164,15 @@ export const generateContractPDF = async (
       `Customer Name: ${reservationData.customerName}`,
       `Phone: ${reservationData.customerPhone}`,
       `Email: ${reservationData.customerEmail || 'Not provided'}`,
-      `Reservation Date: ${reservationData.date}`,
-      `Period: ${reservationData.period === 'morning' ? 'Morning' : 'Evening'}`
+      ...(reservationData.reservationType === 'multi_day' && reservationData.multiDayPeriods
+        ? reservationData.multiDayPeriods.map((p, i) =>
+            `Period ${i + 1}: ${p.date} (${p.period === 'morning' ? 'Morning' : 'Evening'})${p.description ? ' - ' + p.description : ''}`
+          )
+        : [
+            `Reservation Date: ${reservationData.date}`,
+            `Period: ${reservationData.period === 'morning' ? 'Morning' : 'Evening'}`
+          ]
+      )
     ];
     
     customerInfo.forEach(info => {
@@ -169,7 +182,8 @@ export const generateContractPDF = async (
   }
 
   // Package Details Section
-  if (options.includePackageDetails && reservationData.pack) {
+  const packs = reservationData.packs || (reservationData.pack ? [reservationData.pack] : []);
+  if (options.includePackageDetails && packs.length > 0) {
     // Section header
     doc.setFillColor(lightGray[0], lightGray[1], lightGray[2]);
     doc.rect(margin, yPosition - 5, contentWidth, 8, 'F');
@@ -177,9 +191,16 @@ export const generateContractPDF = async (
     yPosition += addEnglishText(doc, 'Package Details', margin, yPosition, 12, true) + 8;
     yPosition += 5;
 
-    // Package details
+    // Package details - list all packs
+    const totalPackPrice = packs.reduce((sum: number, p: any) => sum + (p?.price || 0), 0);
+    packs.forEach((pack: any, idx: number) => {
+      yPosition += addEnglishText(doc, `${idx + 1}. ${cleanArabicText(pack.name)} - ${pack.price || 0} DA`, margin, yPosition, 11);
+    });
+    if (packs.length > 1) {
+      yPosition += addEnglishText(doc, `Total Packages: ${totalPackPrice} DA`, margin, yPosition, 11, true);
+    }
+
     const packageInfo = [
-      `Package: ${cleanArabicText(reservationData.pack.name)}`,
       `Photography Type: ${cleanArabicText(reservationData.typePhotographie?.name || 'Not specified')}`,
       `Team Preference: ${getTeamPreferenceText(reservationData.teamPreference)}`
     ];
@@ -188,11 +209,12 @@ export const generateContractPDF = async (
       yPosition += addEnglishText(doc, info, margin, yPosition, 11);
     });
 
-    // Package features if available
-    if (reservationData.pack.features && reservationData.pack.features.length > 0) {
+    // Package features from first pack (for backward compat)
+    const firstPack = packs[0];
+    if (firstPack.features && firstPack.features.length > 0) {
       yPosition += 5;
       yPosition += addEnglishText(doc, 'Package Features:', margin, yPosition, 11, true);
-      reservationData.pack.features.forEach((feature: string) => {
+      firstPack.features.forEach((feature: string) => {
         yPosition += addEnglishText(doc, `• ${cleanArabicText(feature)}`, margin, yPosition, 10);
       });
     }
